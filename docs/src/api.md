@@ -13,6 +13,7 @@ JumpDependencies
 PureLeaping
 SSAStepper
 SplitCoupledJumpProblem
+BoundedSSA
 reset_aggregated_jumps!
 remake(::JumpProblem)
 isolated_copy

@@ -10,6 +10,7 @@ using Random: Random, randexp
 using DocStringExtensions: DocStringExtensions, FIELDS, TYPEDEF
 using DataStructures: DataStructures, MutableBinaryMinHeap, sizehint!, top_with_handle
 using PoissonRandom: PoissonRandom, pois_rand
+using Distributions: Distributions, Bernoulli
 using PrecompileTools: @compile_workload, @setup_workload
 using ArrayInterface: ArrayInterface
 using FunctionWrappers: FunctionWrappers
@@ -173,16 +174,16 @@ export CallbackSet, ContinuousCallback, DiscreteCallback, DiscreteFunction,
        u_modified!
 
 include("SSA_stepper.jl")
-export SSAStepper, BoundedSSA
+export SSAStepper
 
 # leaping: 
 include("simple_regular_solve.jl")
 export SimpleTauLeaping, SimpleExplicitTauLeaping, SimpleImplicitTauLeaping,
        SimpleTrapezoidalLeaping, SimpleAdaptiveTauLeaping, EnsembleGPUKernel
 
-# BoundedSSA: uniformization SSA solver (differentiable via the StochasticAD extension)
+# BoundedSSA: uniformization SSA solver (differentiable when StochasticAD is loaded)
 include("bounded_ssa.jl")
-export bounded_ssa_path
+export BoundedSSA
 
 # spatial:
 include("spatial/spatial_massaction_jump.jl")

@@ -286,3 +286,27 @@ stoch_crj = ConstantRateJump((u, p, t) -> 0.5 * u[1]; net_stoch = [1 => -1, 2 =>
     @test same_solution(JumpProblem(prob, Direct(), maj, crj),
         JumpProblem(prob, Direct(), maj, stoch_crj))
 end
+
+@testset "Dependency maps are generated when every ConstantRateJump has ratedeps and net_stoch" begin
+    jprob = JumpProblem(prob, NRM(), maj, stoch_crj)
+    @test jprob.discrete_jump_aggregation.dependencies.dep_graph == dep_graph()
+
+    deps = JumpProblem(prob, RSSA(), maj, stoch_crj).discrete_jump_aggregation.dependencies
+    @test deps.vartojumps_map == vartojumps_map()
+    @test deps.jumptovars_map == jumptovars_map()
+end
+
+@testset "Dependency maps are generated for a problem without a MassActionJump" begin
+    birth = ConstantRateJump((u, p, t) -> 10.0; net_stoch = [1 => 1], ratedeps = ())
+    death = ConstantRateJump((u, p, t) -> u[1]; net_stoch = [1 => -1], ratedeps = [1])
+    jprob = JumpProblem(DiscreteProblem([5], (0.0, 20.0)), NRM(), birth, death)
+    @test jprob.discrete_jump_aggregation.dependencies.dep_graph == [[1, 2], [2]]
+end
+
+@testset "Dependency maps must be supplied if any ConstantRateJump lacks ratedeps or net_stoch" begin
+    no_ratedeps = ConstantRateJump((u, p, t) -> 0.5 * u[1]; net_stoch = [1 => -1, 2 => 1])
+    no_net_stoch = ConstantRateJump(crj.rate, crj.affect!; ratedeps = [1])
+    @test_throws ErrorException JumpProblem(prob, NRM(), maj, no_ratedeps)
+    @test_throws ErrorException JumpProblem(prob, NRM(), maj, no_net_stoch)
+    @test_throws ErrorException JumpProblem(prob, NRM(), maj, stoch_crj, crj)
+end

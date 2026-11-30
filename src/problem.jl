@@ -427,10 +427,10 @@ function JumpProblem(prob, aggregator::AbstractAggregatorAlgorithm, jumps::JumpS
             jumptovars_map = alias_dependencies || jumptovars_map !== nothing,
             dep_graph = alias_dependencies || dep_graph !== nothing)
         if is_spatial(aggregator)
-            deps = normalize_dependencies(aggregator, deps, modifiable, maj, size(u, 1),
-                get_num_majumps(maj))
+            deps = normalize_dependencies(
+                aggregator, deps, modifiable, maj, (), size(u, 1), get_num_majumps(maj))
         else
-            deps = normalize_dependencies(aggregator, deps, modifiable, maj,
+            deps = normalize_dependencies(aggregator, deps, modifiable, maj, crjs,
                 num_variables(u), ndiscjumps)
         end
         kwargs = merge((; kwargs...), (; dependencies = deps))

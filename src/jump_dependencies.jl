@@ -139,19 +139,22 @@ uses_species_maps(aggregator) = needs_vartojumps_map(aggregator) || is_spatial(a
 # without duplicates, with `Int` indices, and each `dep_graph` entry listing its own jump.
 # A map already in that form is used as is. Otherwise it is fixed in place if `modifiable`
 # allows it for that map and its entries are `Vector{Int}`s, and rebuilt if not. A missing
-# map is generated from the mass action jumps `maj` when every jump is one (always for the
-# spatial aggregators), and is an error otherwise. The problem has `num_vars` variables
+# map is generated from the mass action jumps `maj` and the constant rate jumps `crjs` when
+# every jump is one of those and every CRJ has dependencies (always for the spatial
+# aggregators), and is an error otherwise. The problem has `num_vars` variables
 # and `num_jumps` jumps handled by the aggregator. Maps the aggregator doesn't use are
 # left out (`nothing`), so that every map of the result is in normal form.
-function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, maj,
+function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, maj, crjs,
         num_vars, num_jumps)
     vartojumps_map = jumptovars_map = dep_graph = nothing
-    num_majumps = get_num_majumps(maj)
-    can_generate = is_spatial(aggregator) || (num_majumps > 0 && num_jumps == num_majumps)
+    crjs = something(crjs, ())
+    can_generate = is_spatial(aggregator) ||
+                   (num_jumps > 0 && num_jumps == get_num_majumps(maj) + length(crjs) &&
+                    all(hasdependencies, crjs))
     if uses_dep_graph(aggregator)
         if deps.dep_graph === nothing
             can_generate || error(missing_dep_graph_message(aggregator))
-            dep_graph = normalize_map(generated_dep_graph(num_vars, maj), true, true)
+            dep_graph = normalize_map(make_dependency_graph(num_vars, maj, crjs), true, true)
         else
             dep_graph = normalize_map(deps.dep_graph, true, modifiable.dep_graph)
         end
@@ -160,7 +163,7 @@ function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, 
         if deps.vartojumps_map === nothing
             can_generate || error(missing_species_map_message(aggregator, "variables",
                 "jumps"))
-            vartojumps_map = normalize_map(generated_vartojumps_map(num_vars, maj), false,
+            vartojumps_map = normalize_map(var_to_jumps_map(num_vars, maj, crjs), false,
                 true)
         else
             vartojumps_map = normalize_map(deps.vartojumps_map, false,
@@ -169,7 +172,7 @@ function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, 
         if deps.jumptovars_map === nothing
             can_generate || error(missing_species_map_message(aggregator, "jumps",
                 "variables"))
-            jumptovars_map = normalize_map(generated_jumptovars_map(maj), false, true)
+            jumptovars_map = normalize_map(jump_to_vars_map(maj, crjs), false, true)
         else
             jumptovars_map = normalize_map(deps.jumptovars_map, false,
                 modifiable.jumptovars_map)
@@ -178,12 +181,25 @@ function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, 
     JumpDependencies(vartojumps_map, jumptovars_map, dep_graph)
 end
 
-generated_dep_graph(num_vars, ::Nothing) = Vector{Int}[]
-generated_dep_graph(num_vars, maj) = make_dependency_graph(num_vars, maj)
-generated_vartojumps_map(num_vars, ::Nothing) = [Int[] for _ in 1:num_vars]
-generated_vartojumps_map(num_vars, maj) = var_to_jumps_map(num_vars, maj)
-generated_jumptovars_map(::Nothing) = Vector{Int}[]
-generated_jumptovars_map(maj) = jump_to_vars_map(maj)
+function jump_to_vars_map(maj, crjs)
+    [Int[s for (s, _) in get_net_stoch(jump)] for jump in eachjump(maj, crjs)]
+end
+
+function var_to_jumps_map(num_vars, maj, crjs)
+    vartojumps = [Int[] for _ in 1:num_vars]
+    for (j, jump) in enumerate(eachjump(maj, crjs))
+        for s in get_ratedeps(jump)
+            push!(vartojumps[s], j)
+        end
+    end
+    vartojumps
+end
+
+function make_dependency_graph(num_vars, maj, crjs)
+    vartojumps = var_to_jumps_map(num_vars, maj, crjs)
+    [reduce(vcat, (vartojumps[s] for s in specs); init = Int[])
+     for specs in jump_to_vars_map(maj, crjs)]
+end
 
 function missing_dep_graph_message(::NRM)
     "To use ConstantRateJumps with the Next Reaction Method (NRM) algorithm a dependency \

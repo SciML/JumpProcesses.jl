@@ -291,9 +291,9 @@ end
 end
 
 @testset "The ratedeps of all ConstantRateJumps must have the same type" begin
-    int32_crj = ConstantRateJump(stoch_crj.rate; net_stoch = [1 => -1, 2 => 1],
-        ratedeps = Int32[1])
-    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int32_crj)
+    int16_crj = ConstantRateJump(stoch_crj.rate; net_stoch = [1 => -1, 2 => 1],
+        ratedeps = Int16[1])
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int16_crj)
 end
 
 @testset "Dependency maps are generated when every ConstantRateJump has ratedeps and net_stoch" begin

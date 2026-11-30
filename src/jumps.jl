@@ -201,11 +201,11 @@ function ConstantRateJump(
     end
 end
 
-struct StochAffect{S}
+struct StoichiometricAffect{S}
     net_stoch::S
 end
 
-function (a::StochAffect)(integrator)
+function (a::StoichiometricAffect)(integrator)
     for (spec, change) in a.net_stoch
         integrator.u[spec] += change
     end
@@ -213,11 +213,11 @@ function (a::StochAffect)(integrator)
 end
 
 function ConstantRateJump(rate; net_stoch, kwargs...)
-    ConstantRateJump(rate, StochAffect(net_stoch); kwargs...)
+    ConstantRateJump(rate, StoichiometricAffect(net_stoch); kwargs...)
 end
 
 get_net_stoch(c::ConstantRateJump) = get_net_stoch(c.affect!)
-get_net_stoch(a::StochAffect) = a.net_stoch
+get_net_stoch(a::StoichiometricAffect) = a.net_stoch
 get_net_stoch(_) = nothing
 
 get_ratedeps(c::ConstantRateJump) = c.ratedeps

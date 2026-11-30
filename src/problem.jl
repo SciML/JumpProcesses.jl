@@ -400,6 +400,7 @@ function JumpProblem(prob, aggregator::AbstractAggregatorAlgorithm, jumps::JumpS
 
     ndiscjumps = get_num_majumps(maj) + num_crjs(jumps)
     crjs = jumps.constant_jumps
+    check_constant_rate_jumps(crjs)
 
     # separate bounded variable rate jumps *if* the aggregator can use them
     if use_vrj_bounds && supports_variablerates(aggregator) && (num_bndvrjs(jumps) > 0)

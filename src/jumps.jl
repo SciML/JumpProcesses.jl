@@ -166,7 +166,8 @@ crj = ConstantRateJump(rate, affect!; bounds)
     and `uhigh`. These bounds are only correct if the rate is monotonic with respect to
     state, i.e. increasing in all species or decreasing in all species.
 """
-struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}, D} <: AbstractJump
+struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions},
+    D <: Union{Nothing, Vector{<:Integer}}} <: AbstractJump
     """
     Function `rate(u,p,t)` that returns the jump's current rate.
     """
@@ -180,7 +181,8 @@ struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}, D} <: A
     """
     bounds::B
     """
-    Optional collection of indices of the species the rate depends on, used to build dependency graphs.
+    Optional vector of indices of the species the rate depends on, used to build
+    dependency graphs. An empty vector means the rate does not depend on the state.
     """
     ratedeps::D
 end
@@ -201,13 +203,31 @@ function ConstantRateJump(
     end
 end
 
+Base.@propagate_inbounds function apply_net_stoch!(u::AbstractArray, net_stoch)
+    for (spec, change) in net_stoch
+        u[spec] += change
+    end
+    nothing
+end
+
+function apply_net_stoch(u::SVector, net_stoch)
+    for (spec, change) in net_stoch
+        u = setindex(u, u[spec] + change, spec)
+    end
+    u
+end
+
+apply_net_stoch(u::Number, net_stoch) = u + sum(last, net_stoch; init = zero(u))
+
 struct StoichiometricAffect{S}
     net_stoch::S
 end
 
 function (a::StoichiometricAffect)(integrator)
-    for (spec, change) in a.net_stoch
-        integrator.u[spec] += change
+    if integrator.u isa Union{SVector, Number}
+        integrator.u = apply_net_stoch(integrator.u, a.net_stoch)
+    else
+        apply_net_stoch!(integrator.u, a.net_stoch)
     end
     nothing
 end
@@ -224,6 +244,21 @@ get_ratedeps(c::ConstantRateJump) = c.ratedeps
 
 function hasdependencies(c::ConstantRateJump)
     get_ratedeps(c) !== nothing && get_net_stoch(c) !== nothing
+end
+
+function check_constant_rate_jumps(crjs)
+    crjs = collect(something(crjs, ()))
+    custom_affect = [get_net_stoch(crj) === nothing for crj in crjs]
+    first_custom = findfirst(custom_affect)
+    misplaced = first_custom === nothing ? nothing :
+                findnext(!, custom_affect, first_custom)
+    misplaced === nothing || throw(ArgumentError("ConstantRateJump $misplaced has a \
+        net_stoch but follows ConstantRateJump $first_custom, which has a custom affect!. \
+        ConstantRateJumps with a net_stoch must come before those with a custom affect!."))
+    ratedeps_types = unique(typeof.(filter(!isnothing, map(get_ratedeps, crjs))))
+    length(ratedeps_types) <= 1 || throw(ArgumentError("The ratedeps of all \
+        ConstantRateJumps must have the same type, got $ratedeps_types."))
+    nothing
 end
 
 hasbounds(c::ConstantRateJump) = hasbounds(c.bounds)
@@ -764,12 +799,16 @@ struct MassActionJumpIndex{M <: AbstractMassActionJump}
     idx::Int
 end
 
-function eachmajump(maj::AbstractMassActionJump)
-    (MassActionJumpIndex(maj, j) for j in 1:get_num_majumps(maj))
+function foreachjump(f, maj, crjs)
+    num_majumps = get_num_majumps(maj)
+    for j in 1:num_majumps
+        f(j, MassActionJumpIndex(maj, j))
+    end
+    for (i, crj) in enumerate(crjs)
+        f(num_majumps + i, crj)
+    end
+    nothing
 end
-eachmajump(::Nothing) = ()
-
-eachjump(maj, crjs) = Iterators.flatten((eachmajump(maj), crjs))
 
 get_ratedeps(v::MassActionJumpIndex) = (s for (s, _) in v.maj.reactant_stoch[v.idx])
 get_net_stoch(v::MassActionJumpIndex) = v.maj.net_stoch[v.idx]

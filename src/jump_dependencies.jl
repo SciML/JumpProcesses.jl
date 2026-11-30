@@ -182,12 +182,18 @@ function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, 
 end
 
 function jump_to_vars_map(maj, crjs)
-    [Int[s for (s, _) in get_net_stoch(jump)] for jump in eachjump(maj, crjs)]
+    jumptovars = [Int[] for _ in 1:(get_num_majumps(maj) + length(crjs))]
+    foreachjump(maj, crjs) do j, jump
+        for (s, _) in get_net_stoch(jump)
+            push!(jumptovars[j], s)
+        end
+    end
+    jumptovars
 end
 
 function var_to_jumps_map(num_vars, maj, crjs)
     vartojumps = [Int[] for _ in 1:num_vars]
-    for (j, jump) in enumerate(eachjump(maj, crjs))
+    foreachjump(maj, crjs) do j, jump
         for s in get_ratedeps(jump)
             push!(vartojumps[s], j)
         end
@@ -197,8 +203,13 @@ end
 
 function make_dependency_graph(num_vars, maj, crjs)
     vartojumps = var_to_jumps_map(num_vars, maj, crjs)
-    [reduce(vcat, (vartojumps[s] for s in specs); init = Int[])
-     for specs in jump_to_vars_map(maj, crjs)]
+    dep_graph = [Int[] for _ in 1:(get_num_majumps(maj) + length(crjs))]
+    foreachjump(maj, crjs) do j, jump
+        for (s, _) in get_net_stoch(jump)
+            append!(dep_graph[j], vartojumps[s])
+        end
+    end
+    dep_graph
 end
 
 function missing_dep_graph_message(::NRM)

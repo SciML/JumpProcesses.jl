@@ -38,27 +38,12 @@ end
 
 @inline function executerx!(speciesvec::AbstractVector{T}, rxidx::S,
         majump::M) where {T, S, M <: AbstractMassActionJump}
-    @inbounds net_stoch = majump.net_stoch[rxidx]
-    @inbounds for specstoch in net_stoch
-        speciesvec[specstoch[1]] += specstoch[2]
-    end
-    nothing
+    @inbounds apply_net_stoch!(speciesvec, majump.net_stoch[rxidx])
 end
 
 @inline function executerx(speciesvec::SVector{T}, rxidx::S,
         majump::M) where {T, S, M <: AbstractMassActionJump}
-    @inbounds net_stoch = majump.net_stoch[rxidx]
-    @inbounds for specstoch in net_stoch
-        speciesvec = setindex(speciesvec, speciesvec[specstoch[1]] + specstoch[2],
-            specstoch[1])
-    end
-    speciesvec
-
-    #=
-    map(net_stoch) do stoch
-        @inbounds speciesvec[stoch[1]] + stoch[2]
-    end
-    =#
+    @inbounds apply_net_stoch(speciesvec, majump.net_stoch[rxidx])
 end
 
 function scalerates!(unscaled_rates::AbstractVector{U},

@@ -281,10 +281,19 @@ end
 stoch_crj = ConstantRateJump((u, p, t) -> 0.5 * u[1]; net_stoch = [1 => -1, 2 => 1],
     ratedeps = [1])
 
-@testset "A ConstantRateJump given net_stoch changes the state like the equivalent affect!" begin
+@testset "A ConstantRateJump built from rate, affect! and bounds has no ratedeps" begin
     @test ConstantRateJump(crj.rate, crj.affect!, nothing).ratedeps === nothing
-    @test same_solution(JumpProblem(prob, Direct(), maj, crj),
-        JumpProblem(prob, Direct(), maj, stoch_crj))
+end
+
+@testset "ConstantRateJumps given net_stoch must precede those with a custom affect!" begin
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, crj, stoch_crj)
+    @test JumpProblem(prob, Direct(), maj, stoch_crj, crj) isa JumpProblem
+end
+
+@testset "The ratedeps of all ConstantRateJumps must have the same type" begin
+    int32_crj = ConstantRateJump(stoch_crj.rate; net_stoch = [1 => -1, 2 => 1],
+        ratedeps = Int32[1])
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int32_crj)
 end
 
 @testset "Dependency maps are generated when every ConstantRateJump has ratedeps and net_stoch" begin
@@ -297,7 +306,7 @@ end
 end
 
 @testset "Dependency maps are generated for a problem without a MassActionJump" begin
-    birth = ConstantRateJump((u, p, t) -> 10.0; net_stoch = [1 => 1], ratedeps = ())
+    birth = ConstantRateJump((u, p, t) -> 10.0; net_stoch = [1 => 1], ratedeps = Int[])
     death = ConstantRateJump((u, p, t) -> u[1]; net_stoch = [1 => -1], ratedeps = [1])
     jprob = JumpProblem(DiscreteProblem([5], (0.0, 20.0)), NRM(), birth, death)
     @test jprob.discrete_jump_aggregation.dependencies.dep_graph == [[1, 2], [2]]

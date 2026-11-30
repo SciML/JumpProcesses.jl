@@ -166,7 +166,7 @@ crj = ConstantRateJump(rate, affect!; bounds)
     and `uhigh`. These bounds are only correct if the rate is monotonic with respect to
     state, i.e. increasing in all species or decreasing in all species.
 """
-struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}} <: AbstractJump
+struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}, D} <: AbstractJump
     """
     Function `rate(u,p,t)` that returns the jump's current rate.
     """
@@ -179,18 +179,51 @@ struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}} <: Abst
     Optional `RateBoundFunctions` holding user supplied bracketing functions.
     """
     bounds::B
+    """
+    Optional collection of indices of the species the rate depends on, used to build dependency graphs.
+    """
+    ratedeps::D
 end
 
-function ConstantRateJump(rate, affect!; bounds = nothing, lrate = nothing, urate = nothing)
+ConstantRateJump(rate, affect!, bounds) = ConstantRateJump(rate, affect!, bounds, nothing)
+
+function ConstantRateJump(
+        rate, affect!; bounds = nothing, lrate = nothing, urate = nothing,
+        ratedeps = nothing)
     if bounds === nothing && lrate === nothing && urate === nothing
-        ConstantRateJump(rate, affect!, nothing)
+        ConstantRateJump(rate, affect!, nothing, ratedeps)
     elseif bounds isa RateBoundFunctions
         (lrate === nothing && urate === nothing) ||
             error("Pass either a `RateBoundFunctions` or individual `lrate`/`urate` functions, not both.")
-        ConstantRateJump(rate, affect!, bounds)
+        ConstantRateJump(rate, affect!, bounds, ratedeps)
     else
-        ConstantRateJump(rate, affect!, RateBoundFunctions(bounds, lrate, urate))
+        ConstantRateJump(rate, affect!, RateBoundFunctions(bounds, lrate, urate), ratedeps)
     end
+end
+
+struct StochAffect{S}
+    net_stoch::S
+end
+
+function (a::StochAffect)(integrator)
+    for (spec, change) in a.net_stoch
+        integrator.u[spec] += change
+    end
+    nothing
+end
+
+function ConstantRateJump(rate; net_stoch, kwargs...)
+    ConstantRateJump(rate, StochAffect(net_stoch); kwargs...)
+end
+
+get_net_stoch(c::ConstantRateJump) = get_net_stoch(c.affect!)
+get_net_stoch(a::StochAffect) = a.net_stoch
+get_net_stoch(_) = nothing
+
+get_ratedeps(c::ConstantRateJump) = c.ratedeps
+
+function hasdependencies(c::ConstantRateJump)
+    get_ratedeps(c) !== nothing && get_net_stoch(c) !== nothing
 end
 
 hasbounds(c::ConstantRateJump) = hasbounds(c.bounds)

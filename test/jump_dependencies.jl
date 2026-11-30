@@ -277,3 +277,12 @@ end
         dependencies = normal_deps())
     @test same_solution(remake(jprob; u0 = [20, 3]), jprob2; seed = 2)
 end
+
+stoch_crj = ConstantRateJump((u, p, t) -> 0.5 * u[1]; net_stoch = [1 => -1, 2 => 1],
+    ratedeps = [1])
+
+@testset "A ConstantRateJump given net_stoch changes the state like the equivalent affect!" begin
+    @test ConstantRateJump(crj.rate, crj.affect!, nothing).ratedeps === nothing
+    @test same_solution(JumpProblem(prob, Direct(), maj, crj),
+        JumpProblem(prob, Direct(), maj, stoch_crj))
+end

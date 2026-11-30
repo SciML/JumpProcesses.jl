@@ -219,18 +219,25 @@ end
 
 apply_net_stoch(u::Number, net_stoch) = u + sum(last, net_stoch; init = zero(u))
 
+function apply_net_stoch!(integrator::SciMLBase.DEIntegrator, net_stoch)
+    apply_net_stoch!(integrator, integrator.u, net_stoch)
+end
+
+function apply_net_stoch!(integrator::SciMLBase.DEIntegrator, u::Union{SVector, Number},
+        net_stoch)
+    integrator.u = apply_net_stoch(u, net_stoch)
+    nothing
+end
+
+function apply_net_stoch!(::SciMLBase.DEIntegrator, u, net_stoch)
+    @inbounds apply_net_stoch!(u, net_stoch)
+end
+
 struct StoichiometricAffect{S}
     net_stoch::S
 end
 
-function (a::StoichiometricAffect)(integrator)
-    if integrator.u isa Union{SVector, Number}
-        integrator.u = apply_net_stoch(integrator.u, a.net_stoch)
-    else
-        apply_net_stoch!(integrator.u, a.net_stoch)
-    end
-    nothing
-end
+(a::StoichiometricAffect)(integrator) = apply_net_stoch!(integrator, a.net_stoch)
 
 function ConstantRateJump(rate; net_stoch, kwargs...)
     ConstantRateJump(rate, StoichiometricAffect(net_stoch); kwargs...)

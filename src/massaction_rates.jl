@@ -41,9 +41,9 @@ end
     @inbounds apply_net_stoch!(speciesvec, majump.net_stoch[rxidx])
 end
 
-@inline function executerx(speciesvec::SVector{T}, rxidx::S,
-        majump::M) where {T, S, M <: AbstractMassActionJump}
-    @inbounds apply_net_stoch(speciesvec, majump.net_stoch[rxidx])
+function executerx!(integrator::SciMLBase.DEIntegrator, rxidx,
+        majump::AbstractMassActionJump)
+    @inbounds apply_net_stoch!(integrator, majump.net_stoch[rxidx])
 end
 
 function scalerates!(unscaled_rates::AbstractVector{U},

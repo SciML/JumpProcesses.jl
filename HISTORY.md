@@ -1,5 +1,12 @@
 # Breaking updates and feature summaries across releases
 
+## Unreleased
+  - Support for `ConstantRateJump`s defined by their net stoichiometry,
+    `ConstantRateJump(rate; net_stoch)`, and an optional `ratedeps` argument, listing the
+    species the rate depends on. If every `ConstantRateJump` has both, `JumpProcesses`
+    generates the dependency graphs for problems mixing mass action jumps and constant rate
+    jumps.
+
 ## 10.2.0
   - New `isolated_copy(jprob)` returns a `JumpProblem` with its own jump state, for
     concurrent solves and for integrators that are alive at the same time. It copies only

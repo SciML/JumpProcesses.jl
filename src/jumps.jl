@@ -160,11 +160,30 @@ end
 crj = ConstantRateJump(rate, affect!; bounds)
 ```
 
+A jump that changes the state by a fixed amount may be defined by its net stoichiometry
+instead of an `affect!`:
+
+```julia
+rate(u, p, t) = p[1] * u[1]
+crj = ConstantRateJump(rate; net_stoch = [1 => -1, 2 => 1])
+```
+
+The indices of the species the rate depends on may be given with `ratedeps`, for use in
+generating dependency graphs:
+
+```julia
+rate(u, p, t) = p[1] * u[1] / (1 + u[2])
+crj = ConstantRateJump(rate, affect!; ratedeps = [1, 2])
+```
+
 ## Notes
 
   - When rate bounds are not supplied, they are computed by evaluating the rate at `ulow`
     and `uhigh`. These bounds are only correct if the rate is monotonic with respect to
     state, i.e. increasing in all species or decreasing in all species.
+  - `ConstantRateJump`s with a `net_stoch` must precede those with a custom `affect!`.
+  - Dependency graphs can only be generated when every `ConstantRateJump` has both a
+    `net_stoch` and `ratedeps`.
 """
 struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions},
     D <: Union{Nothing, Vector{<:Integer}}} <: AbstractJump
@@ -182,7 +201,8 @@ struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions},
     bounds::B
     """
     Optional vector of indices of the species the rate depends on, used to build
-    dependency graphs. An empty vector means the rate does not depend on the state.
+    dependency graphs. An empty vector means the rate does not depend on the state. All
+    `ConstantRateJump`s in a `JumpProblem` must use the same vector type.
     """
     ratedeps::D
 end

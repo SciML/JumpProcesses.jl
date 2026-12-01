@@ -90,6 +90,19 @@ over the state bracket `[ulow, uhigh]`. If not supplied, the bounds are computed
 automatically by evaluating `rate` at the endpoints of the bracket (which is only correct
 for rate functions that are monotonic in the state, such as mass action rates).
 
+Alternatively, a `ConstantRateJump` can be defined by its net stoichiometry:
+
+```julia
+ConstantRateJump(rate; net_stoch, bounds = nothing, ratedeps = nothing)
+```
+
+  - `net_stoch` is a vector of `Pair`s mapping each species index to its change when the jump
+    occurs. `ConstantRateJump`s with a `net_stoch` must come before those with a custom
+    `affect!`.
+
+Both constructors take an optional `ratedeps`, which lists the species the rate depends on,
+for use in generating dependency graphs.
+
 #### Defining a Mass Action Jump
 
 The constructor for a [`MassActionJump`](@ref) is:
@@ -393,10 +406,10 @@ Passing the maps as `JumpProblem` keywords, as in
 `JumpProblem(prob, DirectCR(), jump1, jump2; dep_graph = your_dependency_graph)`, is
 deprecated.
 
-For systems with only `MassActionJump`s, or those generated from a
-[Catalyst](https://docs.sciml.ai/Catalyst/stable/) `reaction_network`, this
-graph will be auto-generated. Otherwise, you must construct the dependency graph
-whenever the set of jumps include `ConstantRateJump`s and/or bounded
+For systems with only `MassActionJump`s and `ConstantRateJump`s with both a `net_stoch`
+and `ratedeps`, or those generated from a [Catalyst](https://docs.sciml.ai/Catalyst/stable/)
+`reaction_network`, this graph will be auto-generated. Otherwise, you must construct the
+dependency graph whenever the set of jumps include `ConstantRateJump`s and/or bounded
 `VariableRateJump`s.
 
 A dependency graph is a collection of collections of integer indices, such as a
@@ -418,8 +431,9 @@ the following fields of a `JumpDependencies`:
     to a set of variable indices. The corresponding variables are those that have
     their value, `u[i]`, altered when the jump occurs.
 
-For systems generated from a [Catalyst](https://docs.sciml.ai/Catalyst/stable/)
-`reaction_network` these will be auto-generated. Otherwise, you must explicitly
+For systems with only `MassActionJump`s and `ConstantRateJump`s with both a `net_stoch`
+and `ratedeps`, or those generated from a [Catalyst](https://docs.sciml.ai/Catalyst/stable/)
+`reaction_network`, these will be auto-generated. Otherwise, you must explicitly
 construct and pass in these mappings.
 
 ## Recommendations for exact methods

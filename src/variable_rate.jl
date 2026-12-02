@@ -291,8 +291,7 @@ end
 # `VariableRateJump` maps given), or update the SSA aggregator with `lists[k]` after its `k`th
 # jump: the SSA jumps whose rates to recompute, or for RSSA and RSSACR the changed variables.
 # The aggregators that recompute every rate (Direct, DirectFW, FRM, FRMFW) only need to know
-# whether the `k`th jump changes a rate: then `lists` is a `Vector{Bool}`, or `nothing` when
-# that isn't known.
+# whether the `k`th jump may change a rate: then `lists` is a `Vector{Bool}`.
 struct VRJUpdates{L}
     lists::L
 end
@@ -306,11 +305,9 @@ end
         update_after_external_change!(p, integrator, vrj_dependents(updates.lists, k))
     nothing
 end
-changes_rates(::Nothing, k) = true
 Base.@propagate_inbounds changes_rates(flags::AbstractVector{Bool}, k) = flags[k]
 Base.@propagate_inbounds changes_rates(lists, k) = !isempty(dependents(lists, k))
 # the list the SSA aggregator gets: `nothing` for those that recompute every rate
-vrj_dependents(::Nothing, k) = nothing
 vrj_dependents(::AbstractVector{Bool}, k) = nothing
 Base.@propagate_inbounds vrj_dependents(lists, k) = dependents(lists, k)
 

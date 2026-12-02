@@ -38,7 +38,9 @@ that a general `VariableRateJump` changes. Giving either map lifts that rule: af
 What each aggregator needs:
 
   - `Direct`, `DirectFW`, `FRM` and `FRMFW` recompute every rate after a
-    `VariableRateJump` occurs, except those that `vrj_dep_graph` shows affect no rate.
+    `VariableRateJump` occurs, except after one that the maps show changes no rate: one
+    whose entry is empty, or, with `vartojumps_map`, one that changes only variables no
+    rate depends on.
   - `SortingDirect`, `RDirect`, `NRM`, `CCNRM`, `DirectCR` and `Coevolve` need
     `vrj_dep_graph`, or `vrjtovars_map` and `vartojumps_map` (generated when every jump is a
     `MassActionJump`).
@@ -285,10 +287,9 @@ end
 # `VariableRateJump` occurs, indexed by its position `k` among the jumps the VR aggregator
 # handles (`cvrj_idxs` holds their positions among all `VariableRateJump`s): the jumps whose
 # rates to recompute, or for RSSA and RSSACR the changed variables that some jump reads. For
-# the aggregators that recompute every rate, whether each jump changes a rate instead
-# (`VRJUpdates(nothing)` when that isn't known). Returns `nothing` when no `VariableRateJump`
-# map was given (no updates). `deps` holds the maps as given, `agg_deps` the
-# aggregator's normalized maps.
+# the aggregators that recompute every rate, whether each jump may change a rate instead.
+# Returns `nothing` when no `VariableRateJump` map was given (no updates). `deps` holds the
+# maps as given, `agg_deps` the aggregator's normalized maps.
 function vrj_updates(aggregator, deps::JumpDependencies, agg_deps::JumpDependencies, maj,
         num_vars, num_jumps, cvrj_idxs)
     (deps.vrjtovars_map === nothing && deps.vrj_dep_graph === nothing) && return nothing
@@ -325,13 +326,16 @@ function vrj_updates(aggregator, deps::JumpDependencies, agg_deps::JumpDependenc
     VRJUpdates(lists)
 end
 
-# Whether each handled `VariableRateJump` changes the rate of some jump, from `vrj_dep_graph`
-# or from `vrjtovars_map` and `v2j`; `nothing` when neither way is possible.
+# Whether each handled `VariableRateJump` may change the rate of some jump, from
+# `vrj_dep_graph` or from `vrjtovars_map` and `v2j`. Without `v2j` (`nothing`), a jump that
+# changes a variable may change a rate, and one that changes none doesn't.
 function vrj_changes_rates(deps, v2j, cvrj_idxs)
     if deps.vrj_dep_graph !== nothing
         return [!isempty(dependents(deps.vrj_dep_graph, k)) for k in cvrj_idxs]
     end
-    v2j === nothing && return nothing
+    if v2j === nothing
+        return [!isempty(dependents(deps.vrjtovars_map, k)) for k in cvrj_idxs]
+    end
     return [any(v -> !isempty(dependents(v2j, v)), dependents(deps.vrjtovars_map, k))
             for k in cvrj_idxs]
 end

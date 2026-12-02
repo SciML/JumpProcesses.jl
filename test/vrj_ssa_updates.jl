@@ -102,6 +102,20 @@ end
             @test sol1.u[end] == sol2.u[end]
         end
     end
+    # With a ConstantRateJump and no `vartojumps_map`, Direct can't tell which rates a
+    # VariableRateJump changes, but one that changes no variable changes none
+    death = ConstantRateJump((u, p, t) -> Γ * u[1], integ -> (integ.u[1] -= 1; nothing))
+    vrj = VariableRateJump((u, p, t) -> 1 + sin(t), integ -> nothing;
+        save_positions = (false, false))
+    oprob = ODEProblem{true, SciMLBase.FullSpecialize}(zero_drift!, [10.0], (0.0, T))
+    # saved after each death: the same death times
+    sols = map((JumpDependencies(; vrjtovars_map = [Int[]]), nothing)) do dependencies
+        jprob = JumpProblem(oprob, Direct(), death, vrj; vr_aggregator = VR_Direct(),
+            dependencies, save_positions = (false, true))
+        solve(jprob, Tsit5(); rng = StableRNG(1), save_everystep = false)
+    end
+    @test length(sols[1].t) > 5
+    @test sols[1].t == sols[2].t && sols[1].u == sols[2].u
 end
 
 # Each VariableRateJump creates an A, and A → B at rate 1e20, so B's time rounds to the
@@ -411,4 +425,13 @@ end
         dependencies = deps)
     @test jprob.jump_callback.continuous_callbacks[1].condition.updates.lists ==
           [[1], Int[]]
+    # with a ConstantRateJump and no `vartojumps_map`, only a VariableRateJump that changes
+    # no variable is known to change no rate
+    death = ConstantRateJump((u, p, t) -> Γ * u[1], integ -> (integ.u[1] -= 1; nothing))
+    for agg in (Direct(), DirectFW(), FRM(), FRMFW())
+        jprob = JumpProblem(oprob, agg, death, vrjs...; vr_aggregator = VR_Direct(),
+            dependencies = JumpDependencies(; vrjtovars_map = [[1], Int[]]))
+        @test jprob.jump_callback.continuous_callbacks[1].condition.updates.lists ==
+              [true, false]
+    end
 end

@@ -299,6 +299,24 @@ end
     end
 end
 
+# The outside update at t = 0.5 rebuilds CCNRM's window to start there. With the death rate 1
+# (A = 2) and two bins of width 1, the window is [0.5, 2.5), so the death, stored at 2.5 with
+# the window rebuilt to start at that time as when the window runs out, is at its end: it
+# must be left out of the bins, and found once the window moves on.
+@testset "CCNRM's outside update with a jump at the end of the rebuilt window" begin
+    vrj = VariableRateJump(birth_rate, birth!; save_positions = (false, false))
+    oprob = ODEProblem{true, SciMLBase.FullSpecialize}(zero_drift!, [2.0], (0.5, T))
+    jprob = JumpProblem(oprob, CCNRM(), decay, vrj; vr_aggregator = VR_FRM(),
+        dependencies = JumpDependencies(; vrjtovars_map = [[1]]),
+        save_positions = (false, false), binwidthconst = 1, numbinsconst = 2)
+    integ = init(jprob, Tsit5(); rng = StableRNG(1))
+    agg = jprob.discrete_jump_aggregation
+    agg.ptt.times[1] = 2.5
+    JumpProcesses.rebuild!(agg.ptt, 2.5, 1.0)
+    JumpProcesses.update_after_external_change!(agg, integ, [1])
+    @test agg.next_jump == 1 && agg.next_jump_time == 2.5
+end
+
 # After a VariableRateJump's affect stops the solve, the update must not schedule the SSA jump
 # it enables (X → Y at rate 1e6), which would restart the solve.
 @testset "No update after a VariableRateJump stops the solve" begin

@@ -97,3 +97,28 @@ DJ.rebuild!(ptt, mintime, timestep)
 @test ptt.groups[18].numpids == 1
 @test ptt.groups[21].numpids == 1
 @test ptt.pidtogroup[1] == (0, 0)
+
+# A time equal to the end of the window (maxtime) is outside it, as in `update!`: the
+# constructor and `rebuild!` must leave it out of the bins, not put it in a bin past the last.
+# Two bins of width 1 from 0.5 make the window [0.5, 2.5).
+ptt = DJ.PriorityTimeTable([1.0, 2.5], 0.5, 1.0; binwidthconst = 1, numbinsconst = 2)
+@test length(ptt.groups) == 2 && ptt.maxtime == 2.5
+@test ptt.pidtogroup == [(1, 1), (0, 0)]
+@test DJ.getfirst(ptt) == (1, 1.0)
+ptt = DJ.PriorityTimeTable([1.0, 2.5], 0.0, 1.0; binwidthconst = 1, numbinsconst = 2)
+DJ.rebuild!(ptt, 0.5, 1.0)
+@test ptt.maxtime == 2.5
+@test ptt.pidtogroup == [(1, 1), (0, 0)]
+@test DJ.getfirst(ptt) == (1, 1.0)
+# a window from 2.5 holds it
+DJ.update!(ptt, 1, 1.0, 3.0)
+DJ.rebuild!(ptt, 2.5, 1.0)
+@test DJ.getfirst(ptt) == (2, 2.5)
+
+# A window that holds no time: the search finds nothing
+ptt = DJ.PriorityTimeTable([1000.0], 0.0, 1.0)
+@test ptt.minbin == 0
+@test DJ.getfirst(ptt) == (0, 0)
+ptt = DJ.PriorityTimeTable([2.5], 0.5, 1.0; binwidthconst = 1, numbinsconst = 2)
+@test ptt.pidtogroup == [(0, 0)]
+@test DJ.getfirst(ptt) == (0, 0)

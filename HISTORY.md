@@ -12,6 +12,9 @@
   - **IMPROVEMENT:** The error for a dependency map that an aggregator needs but wasn't given
     now names the `JumpDependencies` field that gives it, with the same wording for every
     aggregator.
+  - **BUGFIX:** `CCNRM` put a jump whose time was exactly the end of its table's time window
+    into a bin past the last one, which threw a `BoundsError` with bounds checking on and
+    wrote out of bounds without it. Such a jump now waits for the next window.
 
 ## 10.2.0
   - New `isolated_copy(jprob)` returns a `JumpProblem` with its own jump state, for

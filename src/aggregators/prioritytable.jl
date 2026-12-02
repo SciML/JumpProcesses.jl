@@ -447,17 +447,17 @@ function PriorityTimeTable(
     ptt = PriorityTimeTable(
         groups, pidtogroup, times, ttgdata, zero(pidtype),
         zero(pidtype), maxtime, pidtype(binwidthconst), pidtype(numbinsconst))
-    # Insert priority ids into the groups
+    # Insert priority ids into the groups; the window is [mintime, maxtime), as in `update!`
     for (pid, time) in enumerate(times)
-        if time > maxtime
+        if time >= maxtime
             pidtogroup[pid] = (0, 0)
             continue
         end
         insert!(ptt, pid, time)
     end
 
-    ptt.minbin = findfirst(g -> g.numpids > (0), groups)
-    ptt.minbin === nothing && (ptt.minbin = 0)
+    # 0 when the window holds no time (`minbin` is an integer field)
+    ptt.minbin = something(findfirst(g -> g.numpids > (0), groups), 0)
     ptt
 end
 
@@ -479,9 +479,9 @@ function rebuild!(ptt::PriorityTimeTable{T, F}, mintime, timestep) where {T, F}
         group.maxpriority = groupmaxtime
     end
 
-    # Reinsert the times into the groups. 
+    # Reinsert the times into the groups. The window is [mintime, maxtime), as in `update!`
     for (id, time) in enumerate(times)
-        time > ptt.maxtime && continue
+        time >= ptt.maxtime && continue
         insert!(ptt, id, time)
     end
     # 0 when the window holds no time (`minbin` is an integer field)

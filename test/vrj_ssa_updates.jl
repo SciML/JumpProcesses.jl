@@ -317,6 +317,18 @@ end
     @test agg.next_jump == 1 && agg.next_jump_time == 2.5
 end
 
+# From A = 0 every SSA rate is zero when CCNRM builds its table, whose bins then have infinite
+# width. Once a birth makes the death rate positive the table must get finite bins again,
+# which keeps the results of NRM.
+@testset "CCNRM bins its table again once a VariableRateJump makes a rate positive" begin
+    for vr_aggregator in (VR_FRM(), VR_Direct())
+        jprob = birth_death(CCNRM(), vr_aggregator)
+        A = final_A(jprob, Tsit5(), 200)
+        @test isfinite(jprob.discrete_jump_aggregation.ptt.timegrouper.binwidth)
+        @test A == final_A(birth_death(NRM(), vr_aggregator), Tsit5(), 200)
+    end
+end
+
 # After a VariableRateJump's affect stops the solve, the update must not schedule the SSA jump
 # it enables (X → Y at rate 1e6), which would restart the solve.
 @testset "No update after a VariableRateJump stops the solve" begin

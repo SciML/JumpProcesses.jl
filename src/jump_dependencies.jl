@@ -182,32 +182,38 @@ function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, 
 end
 
 function jump_to_vars_map(maj, crjs)
-    jumptovars = [Int[] for _ in 1:(get_num_majumps(maj) + length(crjs))]
-    foreachjump(maj, crjs) do j, jump
-        for (s, _) in get_net_stoch(jump)
-            push!(jumptovars[j], s)
-        end
+    num_majumps = get_num_majumps(maj)
+    jumptovars = Vector{Vector{Int}}(undef, num_majumps + length(crjs))
+    for j in 1:num_majumps
+        jumptovars[j] = [s for (s, _) in maj.net_stoch[j]]
+    end
+    for (i, crj) in enumerate(crjs)
+        jumptovars[num_majumps + i] = [s for (s, _) in get_net_stoch(crj)]
     end
     jumptovars
 end
 
 function var_to_jumps_map(num_vars, maj, crjs)
     vartojumps = [Int[] for _ in 1:num_vars]
-    foreachjump(maj, crjs) do j, jump
-        for s in get_ratedeps(jump)
-            push!(vartojumps[s], j)
-        end
+    num_majumps = get_num_majumps(maj)
+    for j in 1:num_majumps, (s, _) in maj.reactant_stoch[j]
+        push!(vartojumps[s], j)
+    end
+    for (i, crj) in enumerate(crjs), s in get_ratedeps(crj)
+        push!(vartojumps[s], num_majumps + i)
     end
     vartojumps
 end
 
 function make_dependency_graph(num_vars, maj, crjs)
     vartojumps = var_to_jumps_map(num_vars, maj, crjs)
-    dep_graph = [Int[] for _ in 1:(get_num_majumps(maj) + length(crjs))]
-    foreachjump(maj, crjs) do j, jump
-        for (s, _) in get_net_stoch(jump)
-            append!(dep_graph[j], vartojumps[s])
-        end
+    num_majumps = get_num_majumps(maj)
+    dep_graph = [Int[] for _ in 1:(num_majumps + length(crjs))]
+    for j in 1:num_majumps, (s, _) in maj.net_stoch[j]
+        append!(dep_graph[j], vartojumps[s])
+    end
+    for (i, crj) in enumerate(crjs), (s, _) in get_net_stoch(crj)
+        append!(dep_graph[num_majumps + i], vartojumps[s])
     end
     dep_graph
 end

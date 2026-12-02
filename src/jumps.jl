@@ -821,25 +821,6 @@ get_num_majumps(nothing) == 0
 @inline get_num_majumps(maj::MassActionJump) = length(maj.net_stoch)
 @inline get_num_majumps(maj::Nothing) = 0
 
-struct MassActionJumpIndex{M <: AbstractMassActionJump}
-    maj::M
-    idx::Int
-end
-
-function foreachjump(f, maj, crjs)
-    num_majumps = get_num_majumps(maj)
-    for j in 1:num_majumps
-        f(j, MassActionJumpIndex(maj, j))
-    end
-    for (i, crj) in enumerate(crjs)
-        f(num_majumps + i, crj)
-    end
-    nothing
-end
-
-get_ratedeps(v::MassActionJumpIndex) = (s for (s, _) in v.maj.reactant_stoch[v.idx])
-get_net_stoch(v::MassActionJumpIndex) = v.maj.net_stoch[v.idx]
-
 """
     MassActionJumpParamMapper{U}
 

@@ -422,6 +422,13 @@ For systems generated from a [Catalyst](https://docs.sciml.ai/Catalyst/stable/)
 `reaction_network` these will be auto-generated. Otherwise, you must explicitly
 construct and pass in these mappings.
 
+Two more maps let the rates of the jumps an aggregator handles depend on components
+that general `VariableRateJump`s change: with `vrjtovars_map` (the components each
+`VariableRateJump` changes) or `vrj_dep_graph` (the jumps whose rates each
+`VariableRateJump` affects) in a [`JumpDependencies`](@ref), the aggregator updates
+the rates that depend on them after each `VariableRateJump` occurs. See
+[`JumpDependencies`](@ref) for the maps each aggregator needs.
+
 ## Recommendations for exact methods
 
 For representing and aggregating jumps

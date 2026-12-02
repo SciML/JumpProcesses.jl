@@ -221,7 +221,12 @@ end
     for deps in bad
         @test_throws ArgumentError JumpProblem(oprob, Direct(), decay, vrj;
             dependencies = deps)
+        # also when the aggregator handles no jumps
+        @test_throws ArgumentError JumpProblem(oprob, Direct(), vrj; dependencies = deps)
     end
+    msg = "`vrjtovars_map` has 2 entries, but needs one per VariableRateJump: the problem " *
+          "has 1 VariableRateJump."
+    @test_throws ArgumentError(msg) JumpProblem(oprob, Direct(), vrj; dependencies = bad[1])
 end
 
 # The VR callbacks find the SSA aggregator among the integrator's discrete callbacks each

@@ -144,6 +144,12 @@ function check_dependencies(deps::JumpDependencies, num_vars, num_jumps, num_vrj
         num_jumps)
     check_map(deps.jumptovars_map, :jumptovars_map, "jump", num_jumps, "variable",
         num_vars)
+    check_vrj_maps(deps, num_vars, num_jumps, num_vrjs)
+end
+
+# Checks only the `VariableRateJump` maps, as for a problem whose aggregator handles no
+# jumps (the other maps are then left unchecked, as before these maps existed)
+function check_vrj_maps(deps::JumpDependencies, num_vars, num_jumps, num_vrjs)
     check_map(deps.vrjtovars_map, :vrjtovars_map, "VariableRateJump", num_vrjs,
         "variable", num_vars)
     check_map(deps.vrj_dep_graph, :vrj_dep_graph, "VariableRateJump", num_vrjs, "jump",
@@ -154,19 +160,22 @@ end
 check_map(::Nothing, name, entry, num_entries, index, num_indices) = nothing
 function check_map(map, name, entry, num_entries, index, num_indices)
     if length(map) != num_entries
-        throw(ArgumentError("`$name` has $(length(map)) entries, but needs one per $entry: \
-            the problem has $num_entries $(entry)s."))
+        throw(ArgumentError("`$name` has $(counted(length(map), "entry", "entries")), but \
+            needs one per $entry: the problem has $(counted(num_entries, entry))."))
     end
     for i in 1:num_entries
         for j in dependents(map, i)
             if !(j isa Integer && 1 <= j <= num_indices)
                 throw(ArgumentError("Entry $i of `$name` lists $j, which is not a $index \
-                    index: the problem has $num_indices $(index)s."))
+                    index: the problem has $(counted(num_indices, index))."))
             end
         end
     end
     nothing
 end
+
+# "1 jump", "2 jumps"
+counted(n, noun, plural = "$(noun)s") = n == 1 ? "1 $noun" : "$n $plural"
 
 # The number of variables a problem's maps index
 num_variables(u0) = length(u0)

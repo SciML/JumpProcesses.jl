@@ -424,8 +424,9 @@ function JumpProblem(prob, aggregator::AbstractAggregatorAlgorithm, jumps::JumpS
     # as before, and those in `dependencies` when the problem owns it. With variable rate
     # jump maps, also prepare the lists the VR aggregator uses to update the SSA jumps.
     vr_updates = nothing
+    check_maps = dependencies !== nothing && spatial_system === nothing
     if (ndiscjumps > 0) || is_spatial(aggregator)
-        if dependencies !== nothing && spatial_system === nothing
+        if check_maps
             check_dependencies(dependencies, num_variables(u), ndiscjumps,
                 length(jumps.variable_jumps))
         end
@@ -445,6 +446,11 @@ function JumpProblem(prob, aggregator::AbstractAggregatorAlgorithm, jumps::JumpS
                 ndiscjumps, cvrj_idxs)
         end
         kwargs = merge((; kwargs...), (; dependencies = deps))
+    elseif check_maps
+        # no jumps for an aggregator: only the variable rate jump maps are checked (the
+        # others stay unchecked, as before)
+        check_vrj_maps(dependencies, num_variables(u), ndiscjumps,
+            length(jumps.variable_jumps))
     end
 
     # handle majs, crjs, and bounded vrjs

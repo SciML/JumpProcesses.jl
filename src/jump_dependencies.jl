@@ -196,11 +196,15 @@ end
 function var_to_jumps_map(num_vars, maj, crjs)
     vartojumps = [Int[] for _ in 1:num_vars]
     num_majumps = get_num_majumps(maj)
-    for j in 1:num_majumps, (s, _) in maj.reactant_stoch[j]
-        push!(vartojumps[s], j)
+    for j in 1:num_majumps
+        for (s, _) in maj.reactant_stoch[j]
+            push!(vartojumps[s], j)
+        end
     end
-    for (i, crj) in enumerate(crjs), s in get_ratedeps(crj)
-        push!(vartojumps[s], num_majumps + i)
+    for (i, crj) in enumerate(crjs)
+        for s in get_ratedeps(crj)
+            push!(vartojumps[s], num_majumps + i)
+        end
     end
     vartojumps
 end
@@ -209,11 +213,15 @@ function make_dependency_graph(num_vars, maj, crjs)
     vartojumps = var_to_jumps_map(num_vars, maj, crjs)
     num_majumps = get_num_majumps(maj)
     dep_graph = [Int[] for _ in 1:(num_majumps + length(crjs))]
-    for j in 1:num_majumps, (s, _) in maj.net_stoch[j]
-        append!(dep_graph[j], vartojumps[s])
+    for j in 1:num_majumps
+        for (s, _) in maj.net_stoch[j]
+            append!(dep_graph[j], vartojumps[s])
+        end
     end
-    for (i, crj) in enumerate(crjs), (s, _) in get_net_stoch(crj)
-        append!(dep_graph[num_majumps + i], vartojumps[s])
+    for (i, crj) in enumerate(crjs)
+        for (s, _) in get_net_stoch(crj)
+            append!(dep_graph[num_majumps + i], vartojumps[s])
+        end
     end
     dep_graph
 end

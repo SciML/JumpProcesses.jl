@@ -182,6 +182,7 @@ crj = ConstantRateJump(rate, affect!; ratedeps = [1, 2])
     and `uhigh`. These bounds are only correct if the rate is monotonic with respect to
     state, i.e. increasing in all species or decreasing in all species.
   - `ConstantRateJump`s with a `net_stoch` must precede those with a custom `affect!`.
+  - All `net_stoch`s of the `ConstantRateJump`s in a `JumpProblem` must have the same type.
   - Dependency graphs can only be generated when every `ConstantRateJump` has both a
     `net_stoch` and `ratedeps`.
 """
@@ -273,7 +274,7 @@ function hasdependencies(c::ConstantRateJump)
     get_ratedeps(c) !== nothing && get_net_stoch(c) !== nothing
 end
 
-function check_constant_rate_jumps(crjs)
+function check_constant_rate_jumps(crjs, u0)
     crjs = collect(something(crjs, ()))
     custom_affect = [get_net_stoch(crj) === nothing for crj in crjs]
     first_custom = findfirst(custom_affect)
@@ -285,6 +286,15 @@ function check_constant_rate_jumps(crjs)
     ratedeps_types = unique(typeof.(filter(!isnothing, map(get_ratedeps, crjs))))
     length(ratedeps_types) <= 1 || throw(ArgumentError("The ratedeps of all \
         ConstantRateJumps must have the same type, got $ratedeps_types."))
+    net_stoch_types = unique(typeof.(filter(!isnothing, map(get_net_stoch, crjs))))
+    length(net_stoch_types) <= 1 || throw(ArgumentError("The net_stochs of all \
+        ConstantRateJumps must have the same type, got $net_stoch_types."))
+    out_of_range = findall(crjs) do crj
+        net_stoch = get_net_stoch(crj)
+        net_stoch !== nothing && any(((spec, _),) -> !(1 <= spec <= length(u0)), net_stoch)
+    end
+    isempty(out_of_range) || throw(ArgumentError("The net_stochs of ConstantRateJumps \
+        $out_of_range have species indices outside 1:$(length(u0))."))
     nothing
 end
 

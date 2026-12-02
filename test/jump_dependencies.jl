@@ -296,6 +296,18 @@ end
     @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int16_crj)
 end
 
+@testset "The net_stochs of all ConstantRateJumps must have the same type" begin
+    int16_crj = ConstantRateJump(stoch_crj.rate; net_stoch = [
+        1 => Int16(-1), 2 => Int16(1)])
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int16_crj)
+end
+
+@testset "The net_stoch species indices of ConstantRateJumps must index the state" begin
+    scalar_prob = DiscreteProblem(10, (0.0, 1.0))
+    scalar_birth_crj = ConstantRateJump((u, p, t) -> 1.0; net_stoch = [2 => 1])
+    @test_throws ArgumentError JumpProblem(scalar_prob, Direct(), scalar_birth_crj)
+end
+
 @testset "Dependency maps are generated when every ConstantRateJump has ratedeps and net_stoch" begin
     jprob = JumpProblem(prob, NRM(), maj, stoch_crj)
     @test jprob.discrete_jump_aggregation.dependencies.dep_graph == dep_graph()

@@ -189,6 +189,40 @@ end
     end
 end
 
+# The deaths as a ConstantRateJump. Given only `vrjtovars_map`, Direct recomputes every rate
+# after each birth; NRM derives the jumps to update from `vartojumps_map`, and RSSA updates
+# the bracket of A.
+@testset "A ConstantRateJump updated after a VariableRateJump occurs" begin
+    death = ConstantRateJump((u, p, t) -> Γ * u[1], integ -> (integ.u[1] -= 1; nothing))
+    vrj = VariableRateJump(birth_rate, birth!; save_positions = (false, false))
+    oprob = ODEProblem{true, SciMLBase.FullSpecialize}(zero_drift!, [0.0], (0.0, T))
+    cases = ((Direct(), (; vrjtovars_map = [[1]])),
+        (NRM(), (; vrjtovars_map = [[1]], vartojumps_map = [[1]], dep_graph = [[1]])),
+        (RSSA(), (; vrjtovars_map = [[1]], vartojumps_map = [[1]], jumptovars_map = [[1]])))
+    for (agg, maps) in cases
+        jprob = JumpProblem(oprob, agg, death, vrj; vr_aggregator = VR_FRM(),
+            dependencies = JumpDependencies(; maps...), save_positions = (false, false))
+        @test poisson_with_exact_mean(final_A(jprob, Tsit5(), 600))
+    end
+end
+
+# With Coevolve, the deaths split between a ConstantRateJump (jump 1) and a bounded
+# VariableRateJump (jump 2), each at rate ΓA/2; the bound ΓA makes Coevolve reject about half
+# its candidates. Both rates read A, which the general VariableRateJump changes. Among the
+# VariableRateJumps the bounded one comes first, and its entry of `vrj_dep_graph` is ignored.
+@testset "Coevolve updates ConstantRateJumps and bounded VariableRateJumps" begin
+    death!(integ) = (integ.u[1] -= 1; nothing)
+    crj = ConstantRateJump((u, p, t) -> Γ / 2 * u[1], death!)
+    bounded = VariableRateJump((u, p, t) -> Γ / 2 * u[1], death!;
+        urate = (u, p, t) -> Γ * u[1], rateinterval = (u, p, t) -> Inf)
+    general = VariableRateJump(birth_rate, birth!; save_positions = (false, false))
+    oprob = ODEProblem{true, SciMLBase.FullSpecialize}(zero_drift!, [0.0], (0.0, T))
+    deps = JumpDependencies(; dep_graph = [[1, 2], [1, 2]], vrj_dep_graph = [Int[], [1, 2]])
+    jprob = JumpProblem(oprob, Coevolve(), crj, bounded, general;
+        vr_aggregator = VR_Direct(), dependencies = deps, save_positions = (false, false))
+    @test poisson_with_exact_mean(final_A(jprob, Tsit5(), 600))
+end
+
 @testset "Missing or wrong VariableRateJump maps" begin
     vrj = VariableRateJump(birth_rate, birth!)
     crj = ConstantRateJump((u, p, t) -> Γ * u[1], integ -> (integ.u[1] -= 1; nothing))
@@ -345,6 +379,31 @@ end
         A = final_A(jprob, Tsit5(), 200)
         @test isfinite(jprob.discrete_jump_aggregation.ptt.timegrouper.binwidth)
         @test A == final_A(birth_death(NRM(), vr_aggregator), Tsit5(), 200)
+    end
+end
+
+# CCNRM with finite bins from the start: a flip B ⇄ C at rate 100 keeps the rate sum
+# positive. With narrow bins the window moves often.
+@testset "CCNRM with finite bins" begin
+    function flip_birth_death(agg, vr_aggregator; kw...)
+        maj = MassActionJump([Γ, 100.0, 100.0], [[1 => 1], [2 => 1], [3 => 1]],
+            [[1 => -1], [2 => -1, 3 => 1], [3 => -1, 2 => 1]])
+        vrj = VariableRateJump(birth_rate, birth!; save_positions = (false, false))
+        oprob = ODEProblem{true, SciMLBase.FullSpecialize}(zero_drift!, [0.0, 1.0, 0.0],
+            (0.0, T))
+        JumpProblem(oprob, agg, maj, vrj; vr_aggregator,
+            dependencies = JumpDependencies(; vrjtovars_map = [[1]]),
+            save_positions = (false, false), kw...)
+    end
+    for vr_aggregator in (VR_FRM(), VR_Direct())
+        A_nrm = final_A(flip_birth_death(NRM(), vr_aggregator), Tsit5(), 600)
+        for kw in ((;), (; binwidthconst = 2, numbinsconst = 5))
+            jprob = flip_birth_death(CCNRM(), vr_aggregator; kw...)
+            A = final_A(jprob, Tsit5(), 600)
+            @test isfinite(jprob.discrete_jump_aggregation.ptt.timegrouper.binwidth)
+            @test poisson_with_exact_mean(A)
+            @test A == A_nrm
+        end
     end
 end
 

@@ -291,10 +291,11 @@ function check_constant_rate_jumps(crjs, u0)
         ConstantRateJumps must have the same type, got $net_stoch_types."))
     out_of_range = findall(crjs) do crj
         net_stoch = get_net_stoch(crj)
-        net_stoch !== nothing && any(((spec, _),) -> !(1 <= spec <= length(u0)), net_stoch)
+        net_stoch !== nothing &&
+            any(((spec, _),) -> !(1 <= spec <= num_variables(u0)), net_stoch)
     end
     isempty(out_of_range) || throw(ArgumentError("The net_stochs of ConstantRateJumps \
-        $out_of_range have species indices outside 1:$(length(u0))."))
+        $out_of_range have species indices outside 1:$(num_variables(u0))."))
     nothing
 end
 

@@ -1,5 +1,5 @@
-using JumpProcesses, OrdinaryDiffEq, StochasticDiffEq, SciMLBase, StableRNGs, Statistics,
-      Test
+using JumpProcesses, OrdinaryDiffEq, StochasticDiffEq, Random, SciMLBase, StableRNGs,
+      Statistics, Test
 
 # Births by a VariableRateJump at rate K(1 + sin Ωt), deaths by a mass action jump at rate ΓA,
 # from A = 0: A(t) is Poisson with mean m(t). With a VariableRateJump map the aggregator
@@ -429,6 +429,64 @@ end
         # the solve stopped right after the VariableRateJump: X was made and not converted
         @test sol.u[end][1:2] == [1.0, 0.0]
         @test sol.t[end] < 10.0
+    end
+end
+
+# An RNG whose exponential draws are all 1 and uniform draws 0.25, so that jump times are
+# deterministic (as in tied_jumps.jl)
+struct UnitDrawsRNG <: AbstractRNG end
+Random.randexp(::UnitDrawsRNG) = 1.0
+Random.randexp(::UnitDrawsRNG, ::Type{Float64}) = 1.0
+Random.rand(::UnitDrawsRNG, ::Random.SamplerTrivial{Random.CloseOpen01{Float64}}) = 0.25
+
+# An SSA jump that is already due when a VariableRateJump stops the solve must not fire after
+# it: it was chosen before the VariableRateJump changed its rate, here to zero. G and N start
+# at 0; the SSA jump (N += 1) and the VariableRateJump (G = 1, then stop) both have rate
+# 1 - G, so both are due at t = 1.
+@testset "No SSA jump due at the time a VariableRateJump stops the solve" begin
+    for agg in (Direct(), NRM())
+        fired = Float64[]   # the times the SSA jump fired
+        stop!(integ) = (integ.u[1] = 1; terminate!(integ, ReturnCode.Success); nothing)
+        vrj = VariableRateJump((u, p, t) -> 1 - u[1], stop!)
+        crj = ConstantRateJump((u, p, t) -> 1 - u[1],
+            integ -> (integ.u[2] += 1; push!(fired, integ.t); nothing))
+        oprob = ODEProblem(zero_drift!, [0.0, 0.0], (0.0, 2.0))
+        deps = JumpDependencies(; dep_graph = [[1]], vrj_dep_graph = [[1]])
+        jprob = JumpProblem(oprob, agg, crj, vrj; vr_aggregator = VR_Direct(),
+            dependencies = deps, save_positions = (false, false))
+        integ = init(jprob, Tsit5(); rng = UnitDrawsRNG(), adaptive = false, dt = 0.25)
+        solve!(integ)
+        @test integ.sol.retcode == ReturnCode.Success
+        @test integ.t == 1.0
+        @test integ.u == [1.0, 0.0]
+        @test isempty(fired)
+    end
+end
+
+# A VariableRateJump at the end time must not leave an SSA jump due there: a jump whose time
+# rounds to the end time is really past the end, and some aggregators don't select one there.
+# From 1e12 the VariableRateJump (rate 1 while u = 0) sets u = 1 one time unit later, which
+# switches on a jump at rate 2e4. Its wait, 5e-5, is under half the spacing of the times, so
+# its time rounds to the VariableRateJump's: the end time, or an interior time when the span
+# is longer, where the jump must fire at once.
+@testset "No SSA jump at the end time after a VariableRateJump there" begin
+    for agg in (Direct(), DirectCR()), span in (1.0, 2.0)
+
+        fired = Float64[]   # the times the SSA jump fired, from 1e12
+        vrj = VariableRateJump((u, p, t) -> u[1] == 0 ? 1.0 : 0.0,
+            integ -> (integ.u[1] = 1; nothing))
+        crj = ConstantRateJump((u, p, t) -> u[1] == 1 ? 2e4 : 0.0,
+            integ -> (integ.u[1] = 2; push!(fired, integ.t - 1e12); nothing))
+        oprob = ODEProblem(zero_drift!, [0.0], (1e12, 1e12 + span))
+        deps = JumpDependencies(; dep_graph = [[1]], vrj_dep_graph = [[1]])
+        jprob = JumpProblem(oprob, agg, crj, vrj; vr_aggregator = VR_Direct(),
+            dependencies = deps, save_positions = (false, false))
+        integ = init(jprob, Tsit5(); rng = UnitDrawsRNG(), adaptive = false, dt = 0.25)
+        solve!(integ)
+        @test SciMLBase.successful_retcode(integ.sol)
+        @test integ.t == 1e12 + span
+        @test integ.u[1] == (span == 1.0 ? 1 : 2)
+        @test fired == (span == 1.0 ? Float64[] : [1.0])
     end
 end
 

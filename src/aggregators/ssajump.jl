@@ -326,13 +326,21 @@ aggregators that recompute every rate when they choose (`Direct`, `DirectFW`, `F
 Choosing again from the current time is exact, since the jumps are memoryless. A next jump at
 the current time needs no `tstop`: it fires in the same pass, since discrete callbacks run after
 continuous ones, while a `tstop` at the current time makes SDE solvers stop. A next jump time
-that didn't change keeps the `tstop` registered when it was chosen. After an affect stopped the
-solve, nothing is updated: a new `tstop` would restart it.
+that didn't change keeps the `tstop` registered when it was chosen.
+
+After an affect stopped the solve, nothing is updated, since a new `tstop` would restart it,
+and a jump that was due at the current time is cancelled: it was chosen before the change. At
+the end time nothing is updated either: a next jump whose time rounds to the end time is really
+past the end, and some aggregators don't select a next jump there.
 """
 @noinline function update_after_external_change!(p::AbstractSSAJumpAggregator, integrator,
         deps)
-    solve_stopped(integrator) && return nothing
     u, params, t = integrator.u, integrator.p, integrator.t
+    if solve_stopped(integrator)
+        p.next_jump_time == t && (p.next_jump_time = typemax(p.next_jump_time))
+        return nothing
+    end
+    t >= p.end_time && return nothing
     prev_time = p.next_jump_time
     update_external_rates!(p, deps, u, params, t, integrator)
     generate_jumps!(p, integrator, u, params, t)

@@ -322,11 +322,7 @@ Execute `p.next_jump`.
     (; ma_jumps, next_jump) = p
     num_ma_rates = get_num_majumps(ma_jumps)
     if next_jump <= num_ma_rates # is next jump a mass action jump
-        if u isa SVector
-            integrator.u = executerx(u, next_jump, ma_jumps)
-        else
-            @inbounds executerx!(u, next_jump, ma_jumps)
-        end
+        executerx!(integrator, next_jump, ma_jumps)
     else
         idx = next_jump - num_ma_rates
         @inbounds affects![idx](integrator)
@@ -343,11 +339,7 @@ end
         (; ma_jumps, next_jump) = p
         num_ma_rates = get_num_majumps(ma_jumps)
         if next_jump <= num_ma_rates # is next jump a mass action jump
-            if u isa SVector
-                integrator.u = executerx(u, next_jump, ma_jumps)
-            else
-                @inbounds executerx!(u, next_jump, ma_jumps)
-            end
+            executerx!(integrator, next_jump, ma_jumps)
         else
             idx = next_jump - num_ma_rates
             Base.Cartesian.@nif $(fieldcount(T)) i->(i == idx) i->(@inbounds affects![i](integrator)) i->(@inbounds affects![fieldcount(T)](integrator))

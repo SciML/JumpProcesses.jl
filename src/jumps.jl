@@ -160,13 +160,34 @@ end
 crj = ConstantRateJump(rate, affect!; bounds)
 ```
 
+A jump that changes the state by a fixed amount may be defined by its net stoichiometry
+instead of an `affect!`:
+
+```julia
+rate(u, p, t) = p[1] * u[1]
+crj = ConstantRateJump(rate; net_stoch = [1 => -1, 2 => 1])
+```
+
+The indices of the species the rate depends on may be given with `ratedeps`, for use in
+generating dependency graphs:
+
+```julia
+rate(u, p, t) = p[1] * u[1] / (1 + u[2])
+crj = ConstantRateJump(rate, affect!; ratedeps = [1, 2])
+```
+
 ## Notes
 
   - When rate bounds are not supplied, they are computed by evaluating the rate at `ulow`
     and `uhigh`. These bounds are only correct if the rate is monotonic with respect to
     state, i.e. increasing in all species or decreasing in all species.
+  - `ConstantRateJump`s with a `net_stoch` must precede those with a custom `affect!`.
+  - All `net_stoch`s of the `ConstantRateJump`s in a `JumpProblem` must have the same type.
+  - Dependency graphs can only be generated when every `ConstantRateJump` has both a
+    `net_stoch` and `ratedeps`.
 """
-struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}} <: AbstractJump
+struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions},
+    D <: Union{Nothing, Vector{<:Integer}}} <: AbstractJump
     """
     Function `rate(u,p,t)` that returns the jump's current rate.
     """
@@ -179,18 +200,119 @@ struct ConstantRateJump{F1, F2, B <: Union{Nothing, RateBoundFunctions}} <: Abst
     Optional `RateBoundFunctions` holding user supplied bracketing functions.
     """
     bounds::B
+    """
+    Optional vector of indices of the species the rate depends on, used to build
+    dependency graphs. An empty vector means the rate does not depend on the state. All
+    `ConstantRateJump`s in a `JumpProblem` must use the same vector type.
+    """
+    ratedeps::D
 end
 
-function ConstantRateJump(rate, affect!; bounds = nothing, lrate = nothing, urate = nothing)
+ConstantRateJump(rate, affect!, bounds) = ConstantRateJump(rate, affect!, bounds, nothing)
+
+function ConstantRateJump(
+        rate, affect!; bounds = nothing, lrate = nothing, urate = nothing,
+        ratedeps = nothing)
     if bounds === nothing && lrate === nothing && urate === nothing
-        ConstantRateJump(rate, affect!, nothing)
+        ConstantRateJump(rate, affect!, nothing, ratedeps)
     elseif bounds isa RateBoundFunctions
         (lrate === nothing && urate === nothing) ||
             error("Pass either a `RateBoundFunctions` or individual `lrate`/`urate` functions, not both.")
-        ConstantRateJump(rate, affect!, bounds)
+        ConstantRateJump(rate, affect!, bounds, ratedeps)
     else
-        ConstantRateJump(rate, affect!, RateBoundFunctions(bounds, lrate, urate))
+        ConstantRateJump(rate, affect!, RateBoundFunctions(bounds, lrate, urate), ratedeps)
     end
+end
+
+Base.@propagate_inbounds function apply_net_stoch!(u::AbstractArray, net_stoch)
+    for (spec, change) in net_stoch
+        u[spec] += change
+    end
+    nothing
+end
+
+function apply_net_stoch(u::SVector, net_stoch)
+    for (spec, change) in net_stoch
+        u = setindex(u, u[spec] + change, spec)
+    end
+    u
+end
+
+function apply_net_stoch(u::Number, net_stoch)
+    for (spec, change) in net_stoch
+        u = u[spec] + change
+    end
+    u
+end
+
+Base.@propagate_inbounds function apply_net_stoch!(
+        integrator::SciMLBase.DEIntegrator, net_stoch)
+    apply_net_stoch!(integrator, integrator.u, net_stoch)
+end
+
+function apply_net_stoch!(integrator::SciMLBase.DEIntegrator, u::Union{SVector, Number},
+        net_stoch)
+    integrator.u = apply_net_stoch(u, net_stoch)
+    nothing
+end
+
+Base.@propagate_inbounds function apply_net_stoch!(
+        ::SciMLBase.DEIntegrator, u, net_stoch)
+    apply_net_stoch!(u, net_stoch)
+end
+
+struct StoichiometricAffect{S}
+    net_stoch::S
+end
+
+(a::StoichiometricAffect)(integrator) = apply_net_stoch!(integrator, a.net_stoch)
+
+function ConstantRateJump(rate; net_stoch, kwargs...)
+    ConstantRateJump(rate, StoichiometricAffect(net_stoch); kwargs...)
+end
+
+get_net_stoch(c::ConstantRateJump) = get_net_stoch(c.affect!)
+get_net_stoch(a::StoichiometricAffect) = a.net_stoch
+get_net_stoch(_) = nothing
+
+get_ratedeps(c::ConstantRateJump) = c.ratedeps
+
+function hasdependencies(c::ConstantRateJump)
+    get_ratedeps(c) !== nothing && get_net_stoch(c) !== nothing
+end
+
+function check_constant_rate_jumps(crjs, u0)
+    crjs = collect(something(crjs, ()))
+    custom_affect = [get_net_stoch(crj) === nothing for crj in crjs]
+    first_custom = findfirst(custom_affect)
+    misplaced = first_custom === nothing ? nothing :
+                findnext(!, custom_affect, first_custom)
+    misplaced === nothing || throw(ArgumentError("ConstantRateJump $misplaced has a \
+        net_stoch but follows ConstantRateJump $first_custom, which has a custom affect!. \
+        ConstantRateJumps with a net_stoch must come before those with a custom affect!."))
+    ratedeps_types = unique(typeof.(filter(!isnothing, map(get_ratedeps, crjs))))
+    length(ratedeps_types) <= 1 || throw(ArgumentError("The ratedeps of all \
+        ConstantRateJumps must have the same type, got $ratedeps_types."))
+    net_stoch_types = unique(typeof.(filter(!isnothing, map(get_net_stoch, crjs))))
+    length(net_stoch_types) <= 1 || throw(ArgumentError("The net_stochs of all \
+        ConstantRateJumps must have the same type, got $net_stoch_types."))
+    check_species_indices(crjs, u0)
+end
+
+function check_species_indices(crjs, u0)
+    for (i, crj) in enumerate(something(crjs, ()))
+        net_stoch = something(get_net_stoch(crj), ())
+        ratedeps = something(get_ratedeps(crj), ())
+        (all(((spec, _),) -> is_species_index(spec, u0), net_stoch) &&
+         all(spec -> is_species_index(spec, u0), ratedeps)) ||
+            throw(ArgumentError("The species indices in the net_stoch and ratedeps of \
+                ConstantRateJump $i must be integers in 1:$(num_variables(u0))."))
+    end
+    nothing
+end
+
+function is_species_index(spec, u0)
+    spec isa Integer && !(spec isa Bool) && 1 <= spec <= num_variables(u0)
 end
 
 hasbounds(c::ConstantRateJump) = hasbounds(c.bounds)

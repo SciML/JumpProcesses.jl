@@ -171,5 +171,7 @@ function build_split_jumps(prob::SciMLBase.AbstractJumpProblem,
                                 min(rate(u.u, p, t), rate_control(u.u_control, p, t))
         push!(jumps, ConstantRateJump(new_rate, new_affect!))
     end
-    jumps
+    stoichiometric_jumps = filter(jump -> get_net_stoch(jump) !== nothing, jumps)
+    custom_jumps = filter(jump -> get_net_stoch(jump) === nothing, jumps)
+    [stoichiometric_jumps; custom_jumps]
 end

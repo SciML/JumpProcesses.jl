@@ -63,10 +63,13 @@ must be **all** of the following:
 
  1. **A finite positive constant** — a single scalar value, not `Inf` or `NaN`. These are
     rejected with an `ArgumentError` when the algorithm is constructed.
+
  2. **Independent of the differentiated parameters** — it must not depend on the `p` with
     respect to which derivatives are being estimated.
+
  3. **Fixed throughout the differentiated solve** — the same `Λ` is used for both the primal
     and the stochastic-derivative computation; it does not vary in time or from event to event.
+
  4. **A true upper bound on the total propensity**, i.e.
 
     ```
@@ -82,12 +85,14 @@ must be **all** of the following:
     `Λ - Σ_{j<k} rateⱼ ≥ Λ - Σₖ rateₖ`, so a bound attained with *equality* (`Σₖ rateₖ = Λ`) at
     a state whose trailing channels have zero rate is a degenerate `0/0` and is unsupported — a
     strict bound makes the remaining mass positive and avoids it.
+
  5. **Valid in a local parameter neighbourhood** — when using StochasticAD, the bound must
     remain valid for the local parameter variations represented by the stochastic derivative
     computation. Leave sufficient margin so that an infinitesimal change in the differentiated
     parameter cannot violate the bound.
 
 !!! warning "Do not recompute `Λ` from the differentiated parameter"
+
     Do not derive `rate_bound` from a `StochasticTriple`, or otherwise make it depend on the
     differentiated parameter inside the differentiated function. For example, do not write
     `rate_bound = c * maximum(p)` or `rate_bound = sum(rateₖ(u0, p, t0))` there.
@@ -188,9 +193,9 @@ construction and the `affect!` restrictions above do not apply to it.
     collection or requested through `save_start` / `save_end`. Jump event times are not saved by
     default. `sol.u[i]` is the (differentiable) state at `sol.t[i]`, and `sol(t)` interpolates
     piecewise-constantly.
-  - Randomness is drawn from the `JumpProblem`'s `rng` (as for the other SSAs), so seeding it
-    (e.g. `JumpProblem(...; rng = StableRNG(seed))`) makes runs reproducible and independent of
-    the global RNG; `solve(...; seed)` reseeds that same `rng`.
+  - `rng` and `seed` control randomness. Pass `rng` to `solve` to supply a random number
+    generator, or pass `seed` to create a seeded `Xoshiro`. An explicit `rng` takes precedence.
+    With neither option, the solver uses `Random.default_rng()`.
 
 ## Example: differentiating a state-dependent rate
 

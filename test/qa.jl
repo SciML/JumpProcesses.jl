@@ -46,9 +46,7 @@ run_qa(
             # LinearAlgebra non-public
             :AbstractQ, :AdjointQ, :QRPackedQ,
             # FunctionWrappers non-public
-            :FunctionWrapper,
-            # SciMLStructures non-public
-            :Tunable, :canonicalize, :isscimlstructure
+            :FunctionWrapper
         ),
         ),
         all_explicit_imports_are_public = (;

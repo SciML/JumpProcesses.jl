@@ -1,6 +1,5 @@
 using JumpProcesses, StochasticAD, Distributions, SciMLStructures
 using Statistics, Random, Test
-using SciMLBase: DiscreteProblem
 
 # Tests for BoundedSSA — a uniformization (thinning) SSA for jump-only
 # ConstantRateJump/MassActionJump DiscreteProblems that composes with StochasticAD.
@@ -220,7 +219,8 @@ end
     # candidate; the solver must keep producing null events with no 0/0, NaN, or AD exception.
     @testset "pure death absorbing (X reaches 0)" begin
         T, N, μ0, Λ = 3.0, 5, 1.0, 7.5     # μ_max = 1.5, Λ = μ_max·N
-        death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (integ.u[1] -= 1; nothing))
+        death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (
+            integ.u[1] -= 1; nothing))
         analytic = -N * T * exp(-μ0 * T)
         g, se = sad_partial([μ0], 1; N = 4000) do p
             jp = JumpProblem(DiscreteProblem([N], (0.0, T), p), Direct(), death)

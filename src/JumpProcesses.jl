@@ -10,7 +10,7 @@ using Random: Random, randexp
 using DocStringExtensions: DocStringExtensions, FIELDS, TYPEDEF
 using DataStructures: DataStructures, MutableBinaryMinHeap, sizehint!, top_with_handle
 using PoissonRandom: PoissonRandom, pois_rand
-using Distributions: Distributions, Bernoulli
+using Distributions: Bernoulli
 using SciMLStructures: SciMLStructures
 using PrecompileTools: @compile_workload, @setup_workload
 using ArrayInterface: ArrayInterface

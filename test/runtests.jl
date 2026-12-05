@@ -9,10 +9,6 @@ function activate_gpu_env()
     Pkg.instantiate()
 end
 
-# Isolated environment for the StochasticAD extension tests. StochasticAD pins
-# old transitive deps (e.g. ForwardDiff 0.10) that conflict with the modern
-# OrdinaryDiffEq stack, so it is kept out of the main test target and run here
-# in its own project (no ODE solver needed -- the extension never calls `solve`).
 function activate_stochasticad_env()
     Pkg.activate(joinpath(@__DIR__, "stochasticad"))
     Pkg.develop(PackageSpec(path = dirname(@__DIR__)))

@@ -2,11 +2,11 @@
 # through the public `solve(jprob, BoundedSSA(; rate_bound); ...)` interface. Covers
 # correctness against the stock `SSAStepper`, numeric-type genericity (`Float32` is not
 # silently promoted to `Float64`), absorbing / zero-propensity safety, and RNG
-# reproducibility via the `JumpProblem` rng. The StochasticAD differentiation tests live
+# reproducibility via the `solve` RNG. The StochasticAD differentiation tests live
 # in the isolated `stochasticad/` environment (`test/stochasticad_tests.jl`).
 using JumpProcesses, Statistics, Random, Test
 using StableRNGs
-using SciMLBase: DiscreteProblem
+using SciMLBase: DiscreteProblem, supports_solve_rng
 
 # Minimal SciMLStructures parameter object (a stand-in for an MTK/Catalyst `MTKParameters`)
 # whose tunables live in `.tunables`, used to exercise the `_bssa_tunables` / seeding path on
@@ -36,10 +36,12 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         se = sqrt(A0 * psurv * (1 - psurv) / N)        # exact SE of the mean (Binomial)
         rxn = ConstantRateJump((u, p, t) -> p[1] * u[1],
             integ -> (integ.u[1] -= 1; integ.u[2] += 1; nothing))
-        jprob = JumpProblem(DiscreteProblem([A0, 0], (0.0, T), [k]), Direct(), rxn;
-            rng = StableRNG(1234))
-        mb = mean(solve(jprob, BoundedSSA(; rate_bound = Λ)).u[end][1] for _ in 1:N)
-        ms = mean(solve(jprob, SSAStepper()).u[end][1] for _ in 1:N)
+        jprob = JumpProblem(DiscreteProblem([A0, 0], (0.0, T), [k]), Direct(), rxn)
+        rng_bounded = StableRNG(1234)
+        rng_stepper = StableRNG(4321)
+        mb = mean(solve(jprob, BoundedSSA(; rate_bound = Λ); rng = rng_bounded).u[end][1]
+        for _ in 1:N)
+        ms = mean(solve(jprob, SSAStepper(); rng = rng_stepper).u[end][1] for _ in 1:N)
         @test abs(mb - expected) < 5 * se              # matches the analytic mean
         @test abs(mb - ms) < 5 * sqrt(2) * se          # matches the stock SSA
     end
@@ -51,8 +53,9 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (
             integ.u[1] -= 1; nothing))
         jprob = JumpProblem(DiscreteProblem(Float32[100], (0.0f0, T), Float32[0.5]),
-            Direct(), death; rng = StableRNG(1))
-        sol = solve(jprob, BoundedSSA(; rate_bound = Λ); saveat = Float32[0.0, 0.5, 1.0])
+            Direct(), death)
+        sol = solve(jprob, BoundedSSA(; rate_bound = Λ);
+            rng = StableRNG(1), saveat = Float32[0.0, 0.5, 1.0])
         @test all(u -> eltype(u) === Float32, sol.u)   # no state promoted to Float64
         @test all(u -> all(isfinite, u), sol.u)
     end
@@ -63,8 +66,9 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         T, Λ = 1.0f0, 60.0f0
         maj = MassActionJump([[1 => 1]], [[1 => -1]]; param_idxs = [1])
         jprob = JumpProblem(DiscreteProblem(Float32[100], (0.0f0, T), Float32[0.5]),
-            Direct(), maj; rng = StableRNG(2))
-        sol = solve(jprob, BoundedSSA(; rate_bound = Λ); saveat = Float32[0.0, 0.5, 1.0])
+            Direct(), maj)
+        sol = solve(jprob, BoundedSSA(; rate_bound = Λ);
+            rng = StableRNG(2), saveat = Float32[0.0, 0.5, 1.0])
         @test all(u -> eltype(u) === Float32, sol.u)
         @test all(u -> all(isfinite, u), sol.u)
     end
@@ -77,49 +81,37 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         u0 = [0]
         μ = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (integ.u[1] -= 1; nothing))
         ν = ConstantRateJump((u, p, t) -> p[2] * u[1], integ -> (integ.u[1] -= 1; nothing))
-        jprob = JumpProblem(DiscreteProblem(u0, (0.0, T), [1.0, 1.0]), Direct(), μ, ν;
-            rng = StableRNG(7))
-        sol = solve(jprob, BoundedSSA(; rate_bound = Λ); saveat = [0.0, 0.5, 1.0])
+        jprob = JumpProblem(DiscreteProblem(u0, (0.0, T), [1.0, 1.0]), Direct(), μ, ν)
+        sol = solve(jprob, BoundedSSA(; rate_bound = Λ); rng = StableRNG(7), saveat = [
+            0.0, 0.5, 1.0])
         @test sol.u[end] == u0                          # absorbing state is unchanged
         @test all(isfinite, sol.t)
         @test all(u -> all(isfinite, u), sol.u)
     end
 
-    # --- RNG reproducibility and independence from the global RNG ----------------
-    # Compare whole saved trajectories (not just the final state, which two different runs
-    # can share by chance) at closely spaced save times.
-    @testset "reproducible from the JumpProblem rng" begin
+    @testset "solve RNG and seed" begin
         T, u0, μ, Λ = 1.0, 100, 0.5, 60.0
-        sat = collect(0.0:0.1:T)
+        saveat = 0.0:0.1:T
         death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (
             integ.u[1] -= 1; nothing))
-        mkprob(seed) = JumpProblem(DiscreteProblem([u0], (0.0, T), [μ]), Direct(), death;
-            rng = StableRNG(seed))
-        # identical seeds -> identical saved trajectories
-        u1 = solve(mkprob(99), BoundedSSA(; rate_bound = Λ); saveat = sat).u
-        u2 = solve(mkprob(99), BoundedSSA(; rate_bound = Λ); saveat = sat).u
-        @test u1 == u2
-        # a global reseed between two same-seed StableRNG solves must not change the trajectory
-        jp1 = mkprob(99);
-        Random.seed!(1)
-        a = solve(jp1, BoundedSSA(; rate_bound = Λ); saveat = sat).u
-        jp2 = mkprob(99);
-        Random.seed!(2)
-        b = solve(jp2, BoundedSSA(; rate_bound = Λ); saveat = sat).u
-        @test a == b                                    # driven only by the problem rng
+        jp = JumpProblem(DiscreteProblem([u0], (0.0, T), [μ]), Direct(), death)
+        alg = BoundedSSA(; rate_bound = Λ)
+        @test supports_solve_rng(jp, alg)
+        a = solve(jp, alg; rng = StableRNG(99), seed = 1, saveat)
+        rand(Random.default_rng(), 10)
+        b = solve(jp, alg; rng = StableRNG(99), seed = 2, saveat)
+        @test a.t == b.t
+        @test a.u == b.u
+        @test solve(jp, alg; seed = 12345, saveat).u ==
+              solve(jp, alg; seed = 12345, saveat).u
     end
 
-    # --- solve(...; seed) reseeds the problem rng --------------------------------
-    @testset "solve seed keyword reseeds the problem rng" begin
-        T, u0, μ, Λ = 1.0, 100, 0.5, 60.0
-        sat = collect(0.0:0.1:T)
-        death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (
-            integ.u[1] -= 1; nothing))
-        jp = JumpProblem(DiscreteProblem([u0], (0.0, T), [μ]), Direct(), death;
-            rng = StableRNG(5))
-        a = solve(jp, BoundedSSA(; rate_bound = Λ); seed = 12345, saveat = sat).u
-        b = solve(jp, BoundedSSA(; rate_bound = Λ); seed = 12345, saveat = sat).u
-        @test a == b
+    @testset "parameterized mass-action rates use stoichiometric scaling" begin
+        reaction = MassActionJump([[1 => 2]], [[1 => -2]]; param_idxs = [1])
+        jp = JumpProblem(DiscreteProblem([2.0f0], (0.0f0, 10.0f0), [1.0f0]), Direct(), reaction)
+        sol = solve(jp, BoundedSSA(; rate_bound = 1.0f0); rng = Xoshiro(42))
+        @test sol.u[end] == [0.0f0]
+        @test eltype(sol.u[end]) === Float32
     end
 
     # --- scalar states are rejected early with a clear message -------------------
@@ -128,7 +120,7 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         jp = JumpProblem(DiscreteProblem(10.0, (0.0, 1.0)), Direct(), death)
         @test_throws ArgumentError solve(jp, BoundedSSA(; rate_bound = 10.0))
         err = try
-            solve(jp, BoundedSSA(; rate_bound = 10.0));
+            solve(jp, BoundedSSA(; rate_bound = 10.0))
             nothing
         catch e
             e
@@ -219,8 +211,7 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         jp0 = JumpProblem(
             DiscreteProblem([u0], (0.0, T)),
             Direct(),
-            death0;
-            rng = StableRNG(1)
+            death0
         )
         checksolve(jp0, Float64(u0))
 
@@ -232,8 +223,7 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         jps = JumpProblem(
             DiscreteProblem([u0], (0.0, T), 0.5),
             Direct(),
-            deaths;
-            rng = StableRNG(2)
+            deaths
         )
         checksolve(jps, 0.5 * u0)
 
@@ -245,8 +235,7 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         jpt = JumpProblem(
             DiscreteProblem([u0], (0.0, T), (0.5,)),
             Direct(),
-            deatht;
-            rng = StableRNG(3)
+            deatht
         )
         checksolve(jpt, 0.5 * u0)
 
@@ -262,8 +251,7 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
                 BSSATunable([0.5])
             ),
             Direct(),
-            deathx;
-            rng = StableRNG(4)
+            deathx
         )
         checksolve(jpx, 0.5 * u0)
     end
@@ -281,11 +269,10 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         # at u0 — already has total = 100 > Λ, so the violation is reported reproducibly.
         death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (
             integ.u[1] -= 1; nothing))
-        jp = JumpProblem(DiscreteProblem([100], (0.0, 1.0), [1.0]), Direct(), death;
-            rng = StableRNG(1))
+        jp = JumpProblem(DiscreteProblem([100], (0.0, 1.0), [1.0]), Direct(), death)
         # run the failing solve once, then inspect the captured error
         err = try
-            solve(jp, BoundedSSA(; rate_bound = 50.0));
+            solve(jp, BoundedSSA(; rate_bound = 50.0); rng = StableRNG(1))
             nothing
         catch e
             e

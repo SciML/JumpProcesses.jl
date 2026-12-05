@@ -37,6 +37,8 @@ struct BoundedSSA{B} <: SciMLBase.AbstractDEAlgorithm
     rate_bound::B
 end
 
+SciMLBase.supports_solve_rng(::JumpProblem, ::BoundedSSA) = true
+
 function _bssa_validate_rate_bound(rate_bound)
     isfinite(rate_bound) && rate_bound > 0 || throw(ArgumentError(
         "BoundedSSA `rate_bound` must be a finite, strictly positive number (a constant upper " *
@@ -46,7 +48,7 @@ end
 
 function BoundedSSA(; rate_bound = nothing)
     rate_bound === nothing && throw(ArgumentError("BoundedSSA requires the keyword " *
-        "argument `rate_bound` (a constant upper bound on the total propensity)."))
+                        "argument `rate_bound` (a constant upper bound on the total propensity)."))
     _bssa_validate_rate_bound(rate_bound)
     BoundedSSA{typeof(rate_bound)}(rate_bound)
 end
@@ -114,11 +116,8 @@ end
 
 # falling-factorial propensity; unlike `evalrxrate` it has no `::R` assertion and no
 # population comparison, both of which fail for StochasticTriple states
-function _bssa_ma_rate(u, maj, unscaled, r)
-    sr = unscaled === nothing ? maj.scaled_rates[r] :
-         (maj.rescale_rates_on_update ? scalerate(unscaled[r], maj.reactant_stoch[r]) :
-          unscaled[r])
-    val = sr
+function _bssa_ma_rate(u, maj, scaled_rates, r)
+    val = scaled_rates[r]
     for (spec, s) in maj.reactant_stoch[r]
         pop = u[spec]
         for j in 0:(s - 1)
@@ -166,7 +165,15 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
     M = pois_rand(rng, Λ * ΔT)
     ctimes = sort!(t0 .+ ΔT .* rand(rng, M))
 
-    maunscaled = (nrx > 0 && using_params(maj)) ? maj.param_mapper(p) : nothing
+    ma_rates = if nrx == 0
+        nothing
+    elseif using_params(maj)
+        scaled_rates = Vector{eltype(u)}(undef, nrx)
+        fill_scaled_rates!(scaled_rates, maj, p)
+        scaled_rates
+    else
+        maj.scaled_rates
+    end
 
     rates = Vector{eltype(u)}(undef, K)
     sel = fill(z, n)
@@ -182,7 +189,7 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
 
         @inbounds for k in 1:K
             rates[k] = k <= Kc ? cjumps[k].rate(u, p, tm) :
-                       _bssa_ma_rate(u, maj, maunscaled, k - Kc)
+                       _bssa_ma_rate(u, maj, ma_rates, k - Kc)
         end
         total = sum(rates)
         total <= Λ || throw(ArgumentError(
@@ -228,26 +235,26 @@ end
 
 """
     bounded_ssa_path(jprob, p; rate_bound, saveat = tf, save_start = nothing,
-                     save_end = nothing, tspan = jprob.prob.tspan)
+                     save_end = nothing, tspan = jprob.prob.tspan, rng = nothing, seed = nothing)
 
 Run [`BoundedSSA`](@ref) with parameters `p` and return the saved states as a `Vector` of state
 vectors. `p` may be a numeric collection or a SciMLStructures object, in which case its tunable
 portion is differentiated.
 """
 function bounded_ssa_path(jprob, p; rate_bound, saveat = last(jprob.prob.tspan),
-        save_start = nothing, save_end = nothing, tspan = jprob.prob.tspan)
+        save_start = nothing, save_end = nothing, tspan = jprob.prob.tspan,
+        rng = nothing, seed = nothing)
     _, usave = _bounded_ssa(jprob, p, rate_bound, tspan, saveat, save_start, save_end,
-        jprob.rng)
+        resolve_rng(rng, seed))
     return usave
 end
 
 function DiffEqBase.solve(jump_prob::JumpProblem, alg::BoundedSSA;
-        seed = nothing, saveat = nothing, save_start = nothing, save_end = nothing,
+        seed = nothing, rng = nothing, saveat = nothing, save_start = nothing, save_end = nothing,
         tspan = jump_prob.prob.tspan, kwargs...)
-    seed === nothing || Random.seed!(jump_prob.rng, seed)
     prob = jump_prob.prob
     ts, us = _bounded_ssa(jump_prob, prob.p, alg.rate_bound, tspan, saveat,
-        save_start, save_end, jump_prob.rng)
+        save_start, save_end, resolve_rng(rng, seed))
     SciMLBase.build_solution(prob, alg, ts, us;
         dense = true,
         interp = SciMLBase.ConstantInterpolation(ts, us),

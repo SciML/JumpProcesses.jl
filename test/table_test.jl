@@ -122,3 +122,25 @@ ptt = DJ.PriorityTimeTable([1000.0], 0.0, 1.0)
 ptt = DJ.PriorityTimeTable([2.5], 0.5, 1.0; binwidthconst = 1, numbinsconst = 2)
 @test ptt.pidtogroup == [(0, 0)]
 @test DJ.getfirst(ptt) == (0, 0)
+
+# A window narrower than the spacing of the times at its start rounds to zero width: at 1e16
+# the times are 2 apart, and the window is 0.01 wide. It must still hold the time at its
+# start, in the first bin, and leave out the next time after it.
+t0 = 1.0e16
+ptt = DJ.PriorityTimeTable(
+    [t0, nextfloat(t0)], t0, 0.01; binwidthconst = 1, numbinsconst = 1)
+@test length(ptt.groups) == 1 && ptt.maxtime == nextfloat(t0)
+@test ptt.pidtogroup == [(1, 1), (0, 0)]
+@test DJ.getfirst(ptt) == (1, t0)
+ptt = DJ.PriorityTimeTable(
+    [t0, nextfloat(t0)], 0.0, 1.0; binwidthconst = 1, numbinsconst = 1)
+@test ptt.pidtogroup == [(0, 0), (0, 0)]
+DJ.rebuild!(ptt, t0, 0.01)
+@test ptt.maxtime == nextfloat(t0)
+@test ptt.pidtogroup == [(1, 1), (0, 0)]
+@test DJ.getfirst(ptt) == (1, t0)
+# with Float32 times, 0.0625 apart at 1f6
+t0 = 1.0f6 + 1
+ptt = DJ.PriorityTimeTable([t0], t0, 0.025f0; binwidthconst = 1, numbinsconst = 1)
+@test ptt.pidtogroup == [(1, 1)]
+@test DJ.getfirst(ptt) == (1, t0)

@@ -423,6 +423,14 @@ end
 # the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
 shared_fields(::Type{<:PriorityTimeTable}) = (:binwidthconst, :numbinsconst)
 
+# The end of a window of `numbins` bins of width `binwidth` from `mintime`. A window narrower
+# than the spacing of the times at `mintime` would round to zero width and hold no time, so it
+# ends at the next time after `mintime` instead, and holds the time at its start.
+function window_end(mintime, numbins, binwidth)
+    maxtime = mintime + numbins * binwidth
+    maxtime > mintime ? maxtime : nextfloat(maxtime)
+end
+
 # Construct the time table with the default optimal bin width and number of bins. 
 # DEFAULT NUMBINS: 20 * √length(times)
 # DEFAULT BINWIDTH: 16 / sum(propensities)
@@ -431,7 +439,7 @@ function PriorityTimeTable(
     binwidth = binwidthconst * timestep
     # Use native Int so F matches Tuple{Int,Int} / Int kwargs on 32-bit.
     numbins = floor(Int, numbinsconst * sqrt(length(times)))
-    maxtime = mintime + numbins * binwidth
+    maxtime = window_end(mintime, numbins, binwidth)
 
     pidtype = typeof(numbins)
     ptype = eltype(times)
@@ -447,17 +455,17 @@ function PriorityTimeTable(
     ptt = PriorityTimeTable(
         groups, pidtogroup, times, ttgdata, zero(pidtype),
         zero(pidtype), maxtime, pidtype(binwidthconst), pidtype(numbinsconst))
-    # Insert priority ids into the groups
+    # Insert priority ids into the groups; the window is [mintime, maxtime), as in `update!`
     for (pid, time) in enumerate(times)
-        if time > maxtime
+        if time >= maxtime
             pidtogroup[pid] = (0, 0)
             continue
         end
         insert!(ptt, pid, time)
     end
 
-    ptt.minbin = findfirst(g -> g.numpids > (0), groups)
-    ptt.minbin === nothing && (ptt.minbin = 0)
+    # 0 when the window holds no time (`minbin` is an integer field)
+    ptt.minbin = something(findfirst(g -> g.numpids > (0), groups), 0)
     ptt
 end
 
@@ -469,7 +477,7 @@ function rebuild!(ptt::PriorityTimeTable{T, F}, mintime, timestep) where {T, F}
 
     numbins = length(groups)
     binwidth = binwidthconst * timestep
-    ptt.maxtime = mintime + numbins * binwidth
+    ptt.maxtime = window_end(mintime, numbins, binwidth)
     ptt.timegrouper = TimeGrouper(mintime, binwidth)
 
     groupmaxtime = mintime
@@ -479,13 +487,13 @@ function rebuild!(ptt::PriorityTimeTable{T, F}, mintime, timestep) where {T, F}
         group.maxpriority = groupmaxtime
     end
 
-    # Reinsert the times into the groups. 
+    # Reinsert the times into the groups. The window is [mintime, maxtime), as in `update!`
     for (id, time) in enumerate(times)
-        time > ptt.maxtime && continue
+        time >= ptt.maxtime && continue
         insert!(ptt, id, time)
     end
-    ptt.minbin = findfirst(g -> g.numpids > (0), groups)
-    ptt.minbin === nothing && (ptt.minbin = 0)
+    # 0 when the window holds no time (`minbin` is an integer field)
+    ptt.minbin = something(findfirst(g -> g.numpids > (0), groups), 0)
     ptt.steps = 0
 
     return nothing

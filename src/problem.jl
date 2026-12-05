@@ -292,6 +292,7 @@ function DiffEqBase.remake(jprob::JumpProblem; u0 = missing, p = missing,
         (typeof(newprob.u0) == typeof(jprob.prob.u0)) ||
             error("The new u0 within the passed prob does not have the same type as the existing u0. Please pass a u0 of type $(typeof(jprob.prob.u0)).")
     end
+    check_species_indices(jprob.constant_jumps, newprob.u0)
 
     T(newprob, jprob.aggregator, jprob.discrete_jump_aggregation, jprob.jump_callback,
         jprob.constant_jumps, jprob.variable_jumps, jprob.regular_jump,

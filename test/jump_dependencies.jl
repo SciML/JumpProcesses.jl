@@ -306,6 +306,58 @@ end
     scalar_prob = DiscreteProblem(10, (0.0, 1.0))
     scalar_birth_crj = ConstantRateJump((u, p, t) -> 1.0; net_stoch = [2 => 1])
     @test_throws ArgumentError JumpProblem(scalar_prob, Direct(), scalar_birth_crj)
+
+    extended_prob = DiscreteProblem(ExtendedJumpArray([10.0], [-0.5]), (0.0, 1.0))
+    for agg in (Direct(), NRM())
+        accumulator_crj = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [2 => 1],
+            ratedeps = Int[])
+        @test_throws ArgumentError JumpProblem(extended_prob, agg, accumulator_crj)
+
+        species_crj = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [1 => 1],
+            ratedeps = Int[])
+        jprob = JumpProblem(extended_prob, agg, species_crj)
+        sol = solve(jprob, SSAStepper(); rng = StableRNG(1))
+        @test sol.u[end].u[1] > 10
+        @test sol.u[end].jump_u == [-0.5]
+    end
+end
+
+@testset "The species indices of ConstantRateJumps must be non-Bool integers" begin
+    for u0 in (10, [10]), spec in (true, 1.0)
+
+        birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [spec => 1])
+        @test_throws ArgumentError JumpProblem(
+            DiscreteProblem(u0, (0.0, 1.0)), Direct(), birth)
+    end
+end
+
+@testset "The ratedeps of ConstantRateJumps must index the state" begin
+    one_species = DiscreteProblem([10], (0.0, 1.0))
+    for agg in (Direct(), NRM()), ratedeps in ([0], [2], Bool[true])
+
+        birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [1 => 1], ratedeps)
+        @test_throws ArgumentError JumpProblem(one_species, agg, birth)
+    end
+end
+
+@testset "remake rejects a state without the species of a ConstantRateJump" begin
+    birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [2 => 1])
+    jprob = JumpProblem(DiscreteProblem([10, 20], (0.0, 1.0)), Direct(), birth)
+    for u0 in (10, [10], ExtendedJumpArray([10], [-0.5]))
+        @test_throws ArgumentError remake(jprob; u0)
+    end
+    @test_throws ArgumentError remake(jprob; prob = DiscreteProblem([10], (0.0, 1.0)))
+    @test remake(jprob; u0 = [1, 2]).prob.u0 == [1, 2]
+end
+
+@testset "Firing a net_stoch jump on a scalar state checks its species index" begin
+    scalar_birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [1 => 1])
+    integrator = init(
+        JumpProblem(DiscreteProblem(10, (0.0, 1.0)), Direct(), scalar_birth), SSAStepper())
+    scalar_birth.affect!(integrator)
+    @test integrator.u == 11
+    @test_throws BoundsError ConstantRateJump(
+        scalar_birth.rate; net_stoch = [2 => 1]).affect!(integrator)
 end
 
 @testset "Dependency maps are generated when every ConstantRateJump has ratedeps and net_stoch" begin

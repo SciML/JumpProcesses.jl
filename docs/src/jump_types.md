@@ -97,8 +97,8 @@ ConstantRateJump(rate; net_stoch, bounds = nothing, ratedeps = nothing)
 ```
 
   - `net_stoch` is a vector of `Pair`s mapping each species index to its change when the jump
-    occurs. `ConstantRateJump`s with a `net_stoch` must come before those with a custom
-    `affect!`.
+    occurs. A species index is an integer position in the state, or `1` for a scalar state.
+    `ConstantRateJump`s with a `net_stoch` must come before those with a custom `affect!`.
 
 Both constructors take an optional `ratedeps`, which lists the species the rate depends on,
 for use in generating dependency graphs.

@@ -238,9 +238,15 @@ function apply_net_stoch(u::SVector, net_stoch)
     u
 end
 
-apply_net_stoch(u::Number, net_stoch) = u + sum(last, net_stoch; init = zero(u))
+function apply_net_stoch(u::Number, net_stoch)
+    for (spec, change) in net_stoch
+        u = u[spec] + change
+    end
+    u
+end
 
-function apply_net_stoch!(integrator::SciMLBase.DEIntegrator, net_stoch)
+Base.@propagate_inbounds function apply_net_stoch!(
+        integrator::SciMLBase.DEIntegrator, net_stoch)
     apply_net_stoch!(integrator, integrator.u, net_stoch)
 end
 
@@ -250,8 +256,9 @@ function apply_net_stoch!(integrator::SciMLBase.DEIntegrator, u::Union{SVector, 
     nothing
 end
 
-function apply_net_stoch!(::SciMLBase.DEIntegrator, u, net_stoch)
-    @inbounds apply_net_stoch!(u, net_stoch)
+Base.@propagate_inbounds function apply_net_stoch!(
+        ::SciMLBase.DEIntegrator, u, net_stoch)
+    apply_net_stoch!(u, net_stoch)
 end
 
 struct StoichiometricAffect{S}
@@ -289,14 +296,23 @@ function check_constant_rate_jumps(crjs, u0)
     net_stoch_types = unique(typeof.(filter(!isnothing, map(get_net_stoch, crjs))))
     length(net_stoch_types) <= 1 || throw(ArgumentError("The net_stochs of all \
         ConstantRateJumps must have the same type, got $net_stoch_types."))
-    out_of_range = findall(crjs) do crj
-        net_stoch = get_net_stoch(crj)
-        net_stoch !== nothing &&
-            any(((spec, _),) -> !(1 <= spec <= num_variables(u0)), net_stoch)
+    check_species_indices(crjs, u0)
+end
+
+function check_species_indices(crjs, u0)
+    for (i, crj) in enumerate(something(crjs, ()))
+        net_stoch = something(get_net_stoch(crj), ())
+        ratedeps = something(get_ratedeps(crj), ())
+        (all(((spec, _),) -> is_species_index(spec, u0), net_stoch) &&
+         all(spec -> is_species_index(spec, u0), ratedeps)) ||
+            throw(ArgumentError("The species indices in the net_stoch and ratedeps of \
+                ConstantRateJump $i must be integers in 1:$(num_variables(u0))."))
     end
-    isempty(out_of_range) || throw(ArgumentError("The net_stochs of ConstantRateJumps \
-        $out_of_range have species indices outside 1:$(num_variables(u0))."))
     nothing
+end
+
+function is_species_index(spec, u0)
+    spec isa Integer && !(spec isa Bool) && 1 <= spec <= num_variables(u0)
 end
 
 hasbounds(c::ConstantRateJump) = hasbounds(c.bounds)

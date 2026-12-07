@@ -1,10 +1,15 @@
 """
     SimpleTauLeaping()
 
-Fixed-step tau-leaping algorithm for pure [`RegularJump`](@ref) problems.
+Fixed-step tau-leaping algorithm for pure [`MassActionJump`](@ref) or
+[`RegularJump`](@ref) problems.
 
-Use `SimpleTauLeaping` with `JumpProblem(prob, PureLeaping(), regular_jump)` and pass
-the timestep through the `dt` keyword to `solve`.
+Use `SimpleTauLeaping` with `JumpProblem(prob, PureLeaping(), jump)`, where `jump` is
+a `MassActionJump` or a `RegularJump`, and pass the timestep through `dt` to `solve`.
+Both representations also support `EnsembleGPUKernel`; custom regular-jump rate
+and update functions must be compatible with the selected device. A `MassActionJump`
+requires a `DiscreteProblem` whose state has a signed integer or floating-point
+element type.
 
 ## Keyword Arguments
 
@@ -264,12 +269,26 @@ function validate_pure_leaping_inputs(jump_prob::JumpProblem, alg)
         JumpProblem, i.e. call JumpProblem(::DiscreteProblem, PureLeaping(),...). \
         Passing $(jump_prob.aggregator) is deprecated and will be removed in the next breaking release."
     end
-    isempty(jump_prob.jump_callback.continuous_callbacks) &&
+    has_massaction = get_num_majumps(jump_prob.massaction_jump) > 0
+    has_regular = jump_prob.regular_jump !== nothing
+    return isempty(jump_prob.jump_callback.continuous_callbacks) &&
         isempty(jump_prob.jump_callback.discrete_callbacks) &&
         isempty(jump_prob.constant_jumps) &&
         isempty(jump_prob.variable_jumps) &&
-        get_num_majumps(jump_prob.massaction_jump) == 0 &&
-        jump_prob.regular_jump !== nothing
+        xor(has_massaction, has_regular) &&
+        (has_regular || jump_prob.prob isa DiscreteProblem)
+end
+
+function check_massaction_leaping_state(u0)
+    eltype(u0) <: Unsigned && throw(
+        ArgumentError(
+            "SimpleTauLeaping with a MassActionJump requires a signed integer or \
+            floating-point state, got element type $(eltype(u0)). A leap can \
+            remove more molecules than are present, which an unsigned state \
+            cannot represent."
+        )
+    )
+    return nothing
 end
 
 function validate_pure_leaping_inputs(
@@ -333,17 +352,17 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleTauLeaping;
         dt = error("dt is required for SimpleTauLeaping."),
         saveat = nothing, save_start = nothing, save_end = nothing)
     validate_pure_leaping_inputs(jump_prob, alg) ||
-        error("SimpleTauLeaping can only be used with PureLeaping JumpProblems with only RegularJumps.")
+        error("SimpleTauLeaping requires a PureLeaping JumpProblem with a MassActionJump or a RegularJump.")
 
     prob = jump_prob.prob
     _rng = resolve_rng(rng, seed)
 
     rj = jump_prob.regular_jump
-    rate = rj.rate # rate function rate(out,u,p,t)
-    numjumps = rj.numjumps # used for size information (# of jump processes)
-    c = rj.c # matrix-free operator c(u_buffer, uprev, tprev, counts, p, mark)
+    rj === nothing && check_massaction_leaping_state(prob.u0)
+    jump = rj === nothing ? materialize_leaping_jump(jump_prob.massaction_jump, prob.p, float(eltype(prob.u0))) : rj
+    numjumps = leaping_num_jumps(jump)
 
-    if !isnothing(rj.mark_dist) == nothing # https://github.com/JuliaDiffEq/DifferentialEquations.jl/issues/250
+    if rj !== nothing && !isnothing(rj.mark_dist)
         error("Mark distributions are currently not supported in SimpleTauLeaping")
     end
 
@@ -375,10 +394,10 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleTauLeaping;
     for i in 2:n
         tprev = tspan[1] + (i - 2) * dt
         t_new = tprev + dt
-        rate(rate_cache, uprev, p, tprev)
+        leaping_rates!(rate_cache, jump, uprev, p, tprev)
         rate_cache .*= dt
         counts .= pois_rand.((_rng,), rate_cache)
-        c(du, uprev, p, tprev, counts, mark)
+        leaping_change!(du, jump, uprev, p, tprev, counts, nothing)
         u_new .= du .+ uprev
 
         # Save logic — only allocate (via copy) when actually saving

@@ -3,7 +3,7 @@ using Statistics, Random, Test
 
 # Tests for BoundedSSA — a uniformization (thinning) SSA for jump-only
 # ConstantRateJump/MassActionJump DiscreteProblems that composes with StochasticAD.
-# Everything is exercised through the PUBLIC interface only:
+# Solver tests exercise the public interface:
 #     solve(jprob, BoundedSSA(; rate_bound); saveat = ...)
 # To differentiate, the JumpProblem is (re)built with the StochasticTriple parameter
 # inside the estimator closure, then solved — no internal helpers are called.
@@ -173,6 +173,16 @@ end
         @test abs(g) > 1.0
     end
 
+    @testset "insufficient reactants have zero rate derivative" begin
+        initial = [0.5, 0.0]
+        reaction = MassActionJump([[1 => 3]], [[1 => -3, 2 => 1]]; param_idxs = [1])
+        product = derivative_estimate(6.0) do rate
+            prob = JumpProblem(DiscreteProblem(initial, (0.0, 100.0), [rate]), Direct(), reaction)
+            solve(prob, BoundedSSA(; rate_bound = 1.0); seed = 1).u[end][2]
+        end
+        @test iszero(product)
+    end
+
     # --- Test H: order-2 MassActionJump, primal mean matches the stock SSA -------
     # dimerization 2X --> 0 at rate k; propensity = (k/2!)·u·(u-1). Validates the
     # falling-factorial propensity (order > 1) AND the combinatoric rate scaling against
@@ -252,4 +262,12 @@ end
         jp_w = JumpProblem(DiscreteProblem([10], (0.0, T), [0.5]), Direct(), weird)
         @test_throws ArgumentError solve(jp_w, BoundedSSA(; rate_bound = 10.0))
     end
+end
+
+@testset "reactant availability under a stochastic perturbation" begin
+    derivative = derivative_estimate(0.0) do p
+        pop = 0.5 + 2 * rand(Xoshiro(12), Bernoulli(p))
+        JumpProcesses._bssa_apply_reactant(1.0, pop, 3)
+    end
+    @test derivative == 1.875
 end

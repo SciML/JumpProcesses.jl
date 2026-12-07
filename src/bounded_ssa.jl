@@ -19,7 +19,7 @@ simulation can be differentiated with StochasticAD.jl when `p` contains `Stochas
     jump times are not saved, and `sol(t)` is piecewise constant between saved points.
   - The state is promoted to a floating-point type that can hold the parameter's number type,
     so integer populations are returned as floats.
-  - The aggregator passed to `JumpProblem` is not used.
+  - The aggregator passed to `JumpProblem` is not used. User callbacks are unsupported.
 
 See the [BoundedSSA guide](@ref bounded_ssa) for details.
 
@@ -78,9 +78,11 @@ function _bssa_additive_change(jump, u0, p, t0)
     return Δ
 end
 
-function _bssa_check_supported(jprob)
+function _bssa_check_supported(jprob, callback)
     jprob.prob isa DiscreteProblem || throw(ArgumentError(
         "BoundedSSA only supports JumpProblems over DiscreteProblems (pure jumps)."))
+    is_empty_callback(callback) ||
+        throw(ArgumentError("BoundedSSA does not support callbacks."))
     jprob.prob.u0 isa AbstractArray || throw(ArgumentError(
         "BoundedSSA requires an array-valued state `u0`; scalar states are not supported."))
     vj = jprob.variable_jumps
@@ -114,21 +116,25 @@ function _bssa_ma_delta(net_stoch_r, n, ::Type{T}) where {T}
     return Δ
 end
 
-# falling-factorial propensity; unlike `evalrxrate` it has no `::R` assertion and no
-# population comparison, both of which fail for StochasticTriple states
+function _bssa_apply_reactant(rate, pop, stoich)
+    # `max` propagates the availability cutoff through StochasticAD's perturbed states.
+    for j in 0:(stoich - 1)
+        rate *= max(pop - j, zero(pop))
+    end
+    return rate
+end
+
 function _bssa_ma_rate(u, maj, scaled_rates, r)
     val = scaled_rates[r]
     for (spec, s) in maj.reactant_stoch[r]
-        pop = u[spec]
-        for j in 0:(s - 1)
-            val = val * (pop - j)
-        end
+        val = _bssa_apply_reactant(val, u[spec], s)
     end
     return val
 end
 
-function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
-    _bssa_check_supported(jprob)
+function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
+        callback = get(jprob.kwargs, :callback, nothing))
+    _bssa_check_supported(jprob, callback)
     _bssa_validate_rate_bound(Λ)
     u0 = jprob.prob.u0
     cjumps = jprob.constant_jumps === nothing ? () : jprob.constant_jumps
@@ -168,14 +174,14 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
     ma_rates = if nrx == 0
         nothing
     elseif using_params(maj)
-        scaled_rates = Vector{eltype(u)}(undef, nrx)
+        scaled_rates = Vector{Real}(undef, nrx)
         fill_scaled_rates!(scaled_rates, maj, p)
         scaled_rates
     else
         maj.scaled_rates
     end
 
-    rates = Vector{eltype(u)}(undef, K)
+    rates = Vector{Real}(undef, K)
     sel = fill(z, n)
 
     save_idx = 1
@@ -187,12 +193,16 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
             save_idx += 1
         end
 
+        rate_type = typeof(float(Λ))
         @inbounds for k in 1:K
-            rates[k] = k <= Kc ? cjumps[k].rate(u, p, tm) :
-                       _bssa_ma_rate(u, maj, ma_rates, k - Kc)
+            rate = k <= Kc ? cjumps[k].rate(u, p, tm) :
+                   _bssa_ma_rate(u, maj, ma_rates, k - Kc)
+            rates[k] = rate
+            rate_type = promote_type(rate_type, typeof(rate))
         end
-        total = sum(rates)
-        total <= Λ || throw(ArgumentError(
+        bound = convert(rate_type, Λ)
+        total = sum(rate -> convert(rate_type, rate), rates)
+        total <= bound || throw(ArgumentError(
             "BoundedSSA rate_bound violated: total propensity = $total exceeds " *
             "rate_bound = $Λ at time t = $tm. Increase `rate_bound` to a valid upper " *
             "bound on the total propensity Σₖ rateₖ(u, p, t) over all reachable states."))
@@ -201,12 +211,13 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
         # Bernoullis. The state is updated arithmetically (no branch on the chosen channel)
         # so StochasticAD can propagate the choice. Once a channel is chosen the denominator
         # is padded by Λ, so it never becomes 0/0.
-        remaining = Λ
+        remaining = bound
         notchosen = 1 + z
         fill!(sel, z)
         @inbounds for k in 1:K
-            denom = remaining + (1 - notchosen) * Λ
-            q = notchosen * rates[k] / denom
+            rate = convert(rate_type, rates[k])
+            denom = remaining + (1 - notchosen) * bound
+            q = notchosen * rate / denom
             # check_args would compare a StochasticTriple; 0 ≤ q ≤ 1 holds by construction
             chose = rand(rng, Bernoulli(q; check_args = false))
             take = notchosen * chose
@@ -214,7 +225,7 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng)
                 sel[i] = sel[i] + take * Δ[k][i]
             end
             notchosen = notchosen * (1 - chose)
-            remaining = remaining - rates[k]
+            remaining = remaining - rate
         end
 
         @inbounds for i in 1:n
@@ -251,10 +262,12 @@ end
 
 function DiffEqBase.solve(jump_prob::JumpProblem, alg::BoundedSSA;
         seed = nothing, rng = nothing, saveat = nothing, save_start = nothing, save_end = nothing,
-        tspan = jump_prob.prob.tspan, kwargs...)
+        tspan = jump_prob.prob.tspan, merge_callbacks = true, kwargs...)
     prob = jump_prob.prob
+    options = DiffEqBase.merge_problem_kwargs(jump_prob; merge_callbacks, kwargs...)
+    callback = get(options, :callback, nothing)
     ts, us = _bounded_ssa(jump_prob, prob.p, alg.rate_bound, tspan, saveat,
-        save_start, save_end, resolve_rng(rng, seed))
+        save_start, save_end, resolve_rng(rng, seed); callback)
     SciMLBase.build_solution(prob, alg, ts, us;
         dense = true,
         interp = SciMLBase.ConstantInterpolation(ts, us),

@@ -80,11 +80,9 @@ must be **all** of the following:
     merely the initial or typical state. For an open population with no finite global population
     bound (for example, an unrestricted birth process), a finite global `Λ` may not exist.
     Models with conserved totals, finite capacities, or other rigorous state bounds are natural
-    cases where such a bound can be established. Prefer a **strict** bound (leave margin, as in
-    point 5): channel selection divides by the remaining mass
-    `Λ - Σ_{j<k} rateⱼ ≥ Λ - Σₖ rateₖ`, so a bound attained with *equality* (`Σₖ rateₖ = Λ`) at
-    a state whose trailing channels have zero rate is a degenerate `0/0` and is unsupported — a
-    strict bound makes the remaining mass positive and avoids it.
+    cases where such a bound can be established. An exact upper bound can be valid in ordinary
+    simulation, including when trailing channels have zero rate. Leave margin when differentiating
+    so the bound remains valid under the parameter perturbations.
 
  5. **Valid in a local parameter neighbourhood** — when using StochasticAD, the bound must
     remain valid for the local parameter variations represented by the stochastic derivative
@@ -159,6 +157,8 @@ construction and the `affect!` restrictions above do not apply to it.
 
   - `ConstantRateJump`s and `MassActionJump`s (state-dependent / mass-action rates supported);
     jump-only, no continuous drift, no `VariableRateJump`.
+  - `BoundedSSA` requires a callback-free solve. A nonempty callback passed to `JumpProblem`
+    or to `solve` raises an `ArgumentError` when it is included in the solve.
   - The state `u0` must be array-valued (indexable, e.g. a `Vector`); scalar states are not
     supported and error early.
   - **Numeric state type.** As an *implementation* choice, `BoundedSSA` advances a single working

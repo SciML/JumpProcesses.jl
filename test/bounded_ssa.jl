@@ -114,6 +114,85 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         @test eltype(sol.u[end]) === Float32
     end
 
+    @testset "insufficient reactants have zero propensity" begin
+        reaction = MassActionJump([6.0], [[1 => 3]], [[1 => -3, 2 => 1]])
+        prob = JumpProblem(DiscreteProblem([0.5, 0.0], (0.0, 100.0)), Direct(), reaction)
+        sol = solve(prob, BoundedSSA(; rate_bound = 1.0); seed = 1)
+        @test successful_retcode(sol)
+        @test sol.u[end] == [0.5, 0.0]
+    end
+
+    @testset "callbacks must be empty" begin
+        jump = ConstantRateJump((u, p, t) -> 5.0, i -> (i.u[1] += 1; nothing))
+        cb = DiscreteCallback((u, t, i) -> true, i -> (i.u[2] = 99; nothing))
+        discrete = DiscreteProblem([0, 0], (0.0, 2.0))
+        prob = JumpProblem(discrete, Direct(), jump)
+        stored = JumpProblem(discrete, Direct(), jump; callback = cb)
+        alg = BoundedSSA(; rate_bound = 6.0)
+        @test_throws ArgumentError solve(stored, alg; seed = 1)
+        @test_throws ArgumentError solve(prob, alg; seed = 1, callback = cb)
+        @test successful_retcode(solve(prob, alg; seed = 1, callback = CallbackSet()))
+        @test successful_retcode(solve(
+            stored, alg; seed = 1, callback = nothing, merge_callbacks = false))
+    end
+
+    @testset "propensity precision is independent of state storage" begin
+        discrete = DiscreteProblem([0.0f0], (0.0, 100.0), [0.0f0])
+        jump = ConstantRateJump((u, p, t) -> 0.1, i -> (i.u[1] += 1; nothing))
+        mapper!(dest, maj, p) = (dest[1] = 0.1; nothing)
+        reaction = MassActionJump([Pair{Int, Int}[]], [[1 => 1]];
+            param_mapper = mapper!, scale_rates = false)
+        alg = BoundedSSA(; rate_bound = 0.100000001)
+        for channel in (jump, reaction)
+            sol = solve(JumpProblem(discrete, Direct(), channel), alg; seed = 1)
+            @test successful_retcode(sol)
+            @test sol.u[end][1] > 0
+            @test eltype(sol.u[end]) === Float32
+        end
+    end
+
+    @testset "mixed-precision rates are promoted before summing" begin
+        rates = (0.1f0, 0.2f0, 1.0e-9)
+        jumps = map(rates) do rate
+            ConstantRateJump((u, p, t) -> rate, i -> (i.u[1] += 1; nothing))
+        end
+        prob = JumpProblem(DiscreteProblem([0.0f0], (0.0, 100.0)), Direct(), jumps...)
+        sol = solve(prob, BoundedSSA(; rate_bound = 0.3f0); seed = 1)
+        @test successful_retcode(sol)
+        @test sol.u[end][1] > 0
+        @test eltype(sol.u[end]) === Float32
+    end
+
+    @testset "wide mass-action rates scale large Float32 populations" begin
+        reaction = MassActionJump([1.0e-40], [[1 => 2]], [[2 => 1]]; scale_rates = false)
+        discrete = DiscreteProblem([1.0f20, 0.0f0], (0.0, 100.0), [0.0f0])
+        prob = JumpProblem(discrete, Direct(), reaction)
+        sol = solve(prob, BoundedSSA(; rate_bound = 2.0); seed = 1)
+        @test successful_retcode(sol)
+        @test sol.u[end][1] == discrete.u0[1]
+        @test sol.u[end][2] > 0
+        @test eltype(sol.u[end]) === Float32
+    end
+
+    @testset "integer propensities do not wrap during bound checking" begin
+        bound = typemax(Int)
+        rate = bound ÷ 2 + 100_000
+        jump = ConstantRateJump((u, p, t) -> rate, i -> (i.u[1] += 1; nothing))
+        discrete = DiscreteProblem([0], (0.0, 100.0 / bound))
+        prob = JumpProblem(discrete, Direct(), jump, jump)
+        @test_throws ArgumentError solve(prob, BoundedSSA(; rate_bound = bound); seed = 1)
+    end
+
+    @testset "tight bound with a trailing zero-rate channel" begin
+        active = ConstantRateJump((u, p, t) -> 1.0, i -> (i.u[1] += 1; nothing))
+        inactive = ConstantRateJump((u, p, t) -> 0.0, i -> (i.u[2] += 1; nothing))
+        prob = JumpProblem(DiscreteProblem([0, 0], (0.0, 10.0)), Direct(), active, inactive)
+        sol = solve(prob, BoundedSSA(; rate_bound = 1.0); seed = 1)
+        @test successful_retcode(sol)
+        @test sol.u[end][1] > 0
+        @test iszero(sol.u[end][2])
+    end
+
     # --- scalar states are rejected early with a clear message -------------------
     @testset "scalar states are rejected" begin
         death = ConstantRateJump((u, p, t) -> 0.5, integ -> (integ.u -= 1; nothing))

@@ -441,6 +441,25 @@ end
     @test isapprox(mean(sol.u[i].u[end][1] for i in 1:Nsims), 20.0, rtol = 0.05)
 end
 
+@testset "SimpleTauLeaping RegularJump with a zero-drift ODEProblem" begin
+    rj = RegularJump(
+        (out, u, p, t) -> (out[1] = 800.0; nothing),
+        (du, u, p, t, counts, mark) -> (du[1] = counts[1]; nothing), 1
+    )
+    tspan = (0.0, 1.0)
+    osol, dsol = map(
+        (
+            ODEProblem((du, u, p, t) -> fill!(du, 0), [5.0], tspan),
+            DiscreteProblem([5.0], tspan),
+        )
+    ) do prob
+        solve(JumpProblem(prob, PureLeaping(), rj), SimpleTauLeaping(); dt = 0.25, seed = 17)
+    end
+    @test successful_retcode(osol)
+    @test osol.t == dsol.t
+    @test osol.u == dsol.u
+end
+
 @testset "PureLeaping Aggregator Tests" begin
     # Test with MassActionJump
     u0 = [10, 5, 0]

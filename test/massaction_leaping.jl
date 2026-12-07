@@ -173,3 +173,30 @@ end
         @test actual.u == expected.u
     end
 end
+
+@testset "Unsigned populations and reaction counts" begin
+    decay = MassActionJump([0.1], [[1 => 1]], [[1 => -1]])
+    @test massaction_stoichiometry_mul!(zeros(Int, 1), decay, UInt[3]) == [-3]
+    @test_throws ArgumentError massaction_stoichiometry_mul!(zeros(UInt, 1), decay, UInt[3])
+    @test_throws ArgumentError massaction_drift!(zeros(UInt, 1), decay, UInt[3])
+    unit = MassActionJump([1], [[1 => 1]], [[1 => -1]]; scale_rates = false)
+    @test massaction_drift!(zeros(Int, 1), unit, UInt[3]) == [-3]
+    jp = JumpProblem(DiscreteProblem(UInt32[1000], (0.0, 0.25)), PureLeaping(), decay)
+    @test_throws ArgumentError solve(jp, SimpleTauLeaping(); dt = 0.25)
+end
+
+@testset "Parameter-mapped rates in integer buffers" begin
+    explicit = MassActionJump([1.0], [[1 => 2]], [[1 => -2]])
+    mapped = MassActionJump([[1 => 2]], [[1 => -2]]; param_idxs = [1])
+    for (maj, p) in ((explicit, nothing), (mapped, [1]))
+        @test massaction_rates!(zeros(Int, 1), maj, [2]; p) == [1]
+        @test massaction_drift!(zeros(Int, 1), maj, [2]; p) == [-2]
+    end
+end
+
+@testset "Single-reaction custom parameter mapper" begin
+    mapper = (dest, maj, p) -> (dest[1] = p[1]; nothing)
+    maj = MassActionJump(nothing, [1 => 1], [1 => -1], mapper; scale_rates = false)
+    @test massaction_rates!(zeros(1), maj, [5]; p = [2.0]) == [10.0]
+    @test massaction_drift!(zeros(1), maj, [5]; p = [2.0]) == [-10.0]
+end

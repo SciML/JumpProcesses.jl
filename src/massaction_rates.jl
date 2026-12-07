@@ -163,7 +163,12 @@ materialize_leaping_jump(jump::MassActionJump, p, ::Type{T}) where {T} = jump
 function materialize_leaping_jump(
         jump::MassActionJump{Nothing, <:AbstractArray{<:Pair}}, p, ::Type{T}
     ) where {T}
-    return materialize_leaping_jump(check_majump_type(jump), p, T)
+    collection = MassActionJump(
+        nothing, [jump.reactant_stoch], [jump.net_stoch], jump.param_mapper;
+        scale_rates = false, useiszero = false, nocopy = true,
+        jump.rescale_rates_on_update
+    )
+    return materialize_leaping_jump(collection, p, T)
 end
 function materialize_leaping_jump(jump::MassActionJump{Nothing}, p, ::Type{T}) where {T}
     constants = Vector{T}(undef, get_num_majumps(jump))
@@ -195,7 +200,7 @@ pass the current parameters as `p`; scaled working rates are materialized for
 this call without mutating the jump definition.
 """
 function massaction_rates!(rates, jump::MassActionJump, u; p = nothing)
-    working_jump = materialize_leaping_jump(jump, p, eltype(rates))
+    working_jump = materialize_leaping_jump(jump, p, float(eltype(rates)))
     constants, reactants, _ = massaction_data(working_jump)
     for j in eachindex(constants)
         rates[j] = massaction_propensity(constants, reactants, u, j, eltype(rates))
@@ -228,19 +233,33 @@ cannot pull the population back through this channel.
     return rate * constants[j]
 end
 
+signed_value(x::Unsigned) = Signed(x)
+signed_value(x) = x
+
+function check_signed_change(du)
+    eltype(du) <: Unsigned && throw(
+        ArgumentError(
+            "Mass-action state changes are signed; `du` must have a signed integer \
+            or floating-point element type, got $(eltype(du))."
+        )
+    )
+    return nothing
+end
+
 """
     massaction_stoichiometry_mul!(du, jump::MassActionJump, counts)
 
 Overwrite `du` with the net stoichiometry times the reaction vector `counts`.
 `counts` may contain reaction counts or propensities and must have one entry per
-reaction. `du` must have one entry per species and must not alias `counts` or the
-jump's data.
+reaction. `du` must have one entry per species, a signed integer or floating-point
+element type, and must not alias `counts` or the jump's data.
 """
 function massaction_stoichiometry_mul!(du, jump::MassActionJump, counts)
+    check_signed_change(du)
     fill!(du, zero(eltype(du)))
     _, _, stoichiometry = massaction_data(jump)
     for j in eachindex(stoichiometry)
-        count = one(eltype(du)) * counts[j]
+        count = signed_value(one(eltype(du)) * counts[j])
         for (species, coefficient) in stoichiometry[j]
             du[species] += coefficient * count
         end
@@ -255,15 +274,17 @@ Overwrite `du` with the mass-action drift, the net stoichiometry times the
 propensities at `u`. Evaluates and accumulates each reaction without allocating
 an intermediate propensity vector. Supports automatic differentiation through
 `u` when `du` can store the resulting scalar type. `du` must have one entry per
-species and must not alias `u` or the jump's data. For parameter-mapped jumps, pass the current parameters as `p`,
+species, a signed integer or floating-point element type, and must not alias `u`
+or the jump's data. For parameter-mapped jumps, pass the current parameters as `p`,
 as for [`massaction_rates!`](@ref).
 """
 function massaction_drift!(du, jump::MassActionJump, u; p = nothing)
+    check_signed_change(du)
     fill!(du, zero(eltype(du)))
-    working_jump = materialize_leaping_jump(jump, p, eltype(du))
+    working_jump = materialize_leaping_jump(jump, p, float(eltype(du)))
     constants, reactants, stoichiometry = massaction_data(working_jump)
     for j in eachindex(constants)
-        rate = massaction_propensity(constants, reactants, u, j, eltype(du))
+        rate = signed_value(massaction_propensity(constants, reactants, u, j, eltype(du)))
         for (species, coefficient) in stoichiometry[j]
             du[species] += coefficient * rate
         end

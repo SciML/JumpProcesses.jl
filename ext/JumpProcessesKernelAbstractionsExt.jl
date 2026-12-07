@@ -90,6 +90,9 @@ function SciMLBase.__solve(ensembleprob::SciMLBase.AbstractEnsembleProblem,
                rate reads `p`, or a CPU ensemble algorithm such as EnsembleSerial.")
     end
 
+    jump_prob.regular_jump === nothing &&
+        JumpProcesses.check_massaction_leaping_state(jump_prob.prob.u0)
+
     template_tspan = jump_prob.prob.tspan
     template_state_dim = length(jump_prob.prob.u0)
     template_massaction = jump_prob.regular_jump === nothing ?

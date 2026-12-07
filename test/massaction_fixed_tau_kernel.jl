@@ -131,5 +131,39 @@ function test_massaction_fixed_tau_kernel(backend)
         @test all(successful_retcode, sol.u)
         @test [s.u[end][1] for s in sol.u] == [1.0, 2.0]
     end
+
+    @testset "RegularJump with a zero-drift ODEProblem" begin
+        rj = RegularJump(
+            (out, u, p, t) -> (out[1] = 800.0; nothing),
+            (du, u, p, t, counts, mark) -> (du[1] = counts[1]; nothing), 1
+        )
+        tspan = (0.0, 0.25)
+        opts = backend isa CPU ? (; seed = 17) : (;)
+        sols = map(
+            (
+                ODEProblem((du, u, p, t) -> fill!(du, 0), [5.0], tspan),
+                DiscreteProblem([5.0], tspan),
+            )
+        ) do prob
+            solve(
+                EnsembleProblem(JumpProblem(prob, PureLeaping(), rj)),
+                SimpleTauLeaping(), EnsembleGPUKernel(backend);
+                trajectories = 2, dt = 0.25, opts...
+            )
+        end
+        @test all(sol -> all(successful_retcode, sol.u), sols)
+        if backend isa CPU
+            @test [s.u[end] for s in sols[1].u] == [s.u[end] for s in sols[2].u]
+        end
+    end
+
+    @testset "Unsigned mass-action state" begin
+        maj = MassActionJump([0.1], [[1 => 1]], [[1 => -1]])
+        jp = JumpProblem(DiscreteProblem(UInt32[1000], (0.0, 0.25)), PureLeaping(), maj)
+        @test_throws ArgumentError solve(
+            EnsembleProblem(jp), SimpleTauLeaping(), EnsembleGPUKernel(backend);
+            trajectories = 2, dt = 0.25
+        )
+    end
     return nothing
 end

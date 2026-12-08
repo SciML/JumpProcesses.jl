@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="600" height="400" viewBox="0 0 2400 1600">
+<defs>
+  <clipPath id="clip990">
+    <rect x="0" y="0" width="2400" height="1600"/>
+  </clipPath>
+</defs>
+<path clip-path="url(#clip990)" d="M0 1600 L2400 1600 L2400 0 L0 0  Z" fill="#ffffff" fill-rule="evenodd" fill-opacity="1"/>
+<defs>
+  <clipPath id="clip991">
+    <rect x="138" y="47" width="2215" height="1415"/>
+  </clipPath>
+</defs>
+<path clip-path="url(#clip990)" d="M138.959 1461.17 L2352.76 1461.17 L2352.76 47.2441 L138.959 47.2441  Z" fill="#ffffff" fill-rule="evenodd" fill-opacity="1"/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="186.513,1461.17 186.513,47.2441 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="611.053,1461.17 611.053,47.2441 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="1035.59,1461.17 1035.59,47.2441 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="1460.13,1461.17 1460.13,47.2441 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="1884.67,1461.17 1884.67,47.2441 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="2309.21,1461.17 2309.21,47.2441 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,1332.63 2352.76,1332.63 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,1204.09 2352.76,1204.09 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,1075.55 2352.76,1075.55 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,947.014 2352.76,947.014 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,818.475 2352.76,818.475 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,689.937 2352.76,689.937 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,561.398 2352.76,561.398 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,432.86 2352.76,432.86 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,304.321 2352.76,304.321 "/>
+<polyline clip-path="url(#clip991)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:2; stroke-opacity:0.1; fill:none" points="138.959,175.783 2352.76,175.783 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,1461.17 2352.76,1461.17 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="186.513,1461.17 186.513,1442.27 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="611.053,1461.17 611.053,1442.27 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="1035.59,1461.17 1035.59,1442.27 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="1460.13,1461.17 1460.13,1442.27 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="1884.67,1461.17 1884.67,1442.27 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="2309.21,1461.17 2309.21,1442.27 "/>
+<path clip-path="url(#clip990)" d="M186.513 1492.09 Q182.902 1492.09 181.073 1495.65 Q179.268 1499.19 179.268 1506.32 Q179.268 1513.43 181.073 1516.99 Q182.902 1520.54 186.513 1520.54 Q190.147 1520.54 191.953 1516.99 Q193.782 1513.43 193.782 1506.32 Q193.782 1499.19 191.953 1495.65 Q190.147 1492.09 186.513 1492.09 M186.513 1488.38 Q192.323 1488.38 195.379 1492.99 Q198.458 1497.57 198.458 1506.32 Q198.458 1515.05 195.379 1519.66 Q192.323 1524.24 186.513 1524.24 Q180.703 1524.24 177.624 1519.66 Q174.569 1515.05 174.569 1506.32 Q174.569 1497.57 177.624 1492.99 Q180.703 1488.38 186.513 1488.38 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M585.741 1519.63 L593.38 1519.63 L593.38 1493.27 L585.069 1494.93 L585.069 1490.67 L593.333 1489.01 L598.009 1489.01 L598.009 1519.63 L605.648 1519.63 L605.648 1523.57 L585.741 1523.57 L585.741 1519.63 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M625.092 1492.09 Q621.481 1492.09 619.653 1495.65 Q617.847 1499.19 617.847 1506.32 Q617.847 1513.43 619.653 1516.99 Q621.481 1520.54 625.092 1520.54 Q628.727 1520.54 630.532 1516.99 Q632.361 1513.43 632.361 1506.32 Q632.361 1499.19 630.532 1495.65 Q628.727 1492.09 625.092 1492.09 M625.092 1488.38 Q630.903 1488.38 633.958 1492.99 Q637.037 1497.57 637.037 1506.32 Q637.037 1515.05 633.958 1519.66 Q630.903 1524.24 625.092 1524.24 Q619.282 1524.24 616.204 1519.66 Q613.148 1515.05 613.148 1506.32 Q613.148 1497.57 616.204 1492.99 Q619.282 1488.38 625.092 1488.38 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M1014.37 1519.63 L1030.69 1519.63 L1030.69 1523.57 L1008.74 1523.57 L1008.74 1519.63 Q1011.4 1516.88 1015.99 1512.25 Q1020.59 1507.6 1021.77 1506.25 Q1024.02 1503.73 1024.9 1501.99 Q1025.8 1500.23 1025.8 1498.54 Q1025.8 1495.79 1023.86 1494.05 Q1021.94 1492.32 1018.83 1492.32 Q1016.63 1492.32 1014.18 1493.08 Q1011.75 1493.85 1008.97 1495.4 L1008.97 1490.67 Q1011.8 1489.54 1014.25 1488.96 Q1016.7 1488.38 1018.74 1488.38 Q1024.11 1488.38 1027.31 1491.07 Q1030.5 1493.75 1030.5 1498.24 Q1030.5 1500.37 1029.69 1502.29 Q1028.9 1504.19 1026.8 1506.79 Q1026.22 1507.46 1023.12 1510.67 Q1020.01 1513.87 1014.37 1519.63 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M1050.5 1492.09 Q1046.89 1492.09 1045.06 1495.65 Q1043.26 1499.19 1043.26 1506.32 Q1043.26 1513.43 1045.06 1516.99 Q1046.89 1520.54 1050.5 1520.54 Q1054.13 1520.54 1055.94 1516.99 Q1057.77 1513.43 1057.77 1506.32 Q1057.77 1499.19 1055.94 1495.65 Q1054.13 1492.09 1050.5 1492.09 M1050.5 1488.38 Q1056.31 1488.38 1059.37 1492.99 Q1062.44 1497.57 1062.44 1506.32 Q1062.44 1515.05 1059.37 1519.66 Q1056.31 1524.24 1050.5 1524.24 Q1044.69 1524.24 1041.61 1519.66 Q1038.56 1515.05 1038.56 1506.32 Q1038.56 1497.57 1041.61 1492.99 Q1044.69 1488.38 1050.5 1488.38 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M1448.98 1504.93 Q1452.33 1505.65 1454.21 1507.92 Q1456.11 1510.19 1456.11 1513.52 Q1456.11 1518.64 1452.59 1521.44 Q1449.07 1524.24 1442.59 1524.24 Q1440.41 1524.24 1438.1 1523.8 Q1435.8 1523.38 1433.35 1522.53 L1433.35 1518.01 Q1435.3 1519.15 1437.61 1519.73 Q1439.92 1520.3 1442.45 1520.3 Q1446.85 1520.3 1449.14 1518.57 Q1451.45 1516.83 1451.45 1513.52 Q1451.45 1510.47 1449.3 1508.75 Q1447.17 1507.02 1443.35 1507.02 L1439.32 1507.02 L1439.32 1503.17 L1443.54 1503.17 Q1446.98 1503.17 1448.81 1501.81 Q1450.64 1500.42 1450.64 1497.83 Q1450.64 1495.17 1448.74 1493.75 Q1446.87 1492.32 1443.35 1492.32 Q1441.43 1492.32 1439.23 1492.73 Q1437.03 1493.15 1434.39 1494.03 L1434.39 1489.86 Q1437.05 1489.12 1439.37 1488.75 Q1441.71 1488.38 1443.77 1488.38 Q1449.09 1488.38 1452.19 1490.81 Q1455.29 1493.22 1455.29 1497.34 Q1455.29 1500.21 1453.65 1502.2 Q1452.01 1504.17 1448.98 1504.93 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M1474.97 1492.09 Q1471.36 1492.09 1469.53 1495.65 Q1467.73 1499.19 1467.73 1506.32 Q1467.73 1513.43 1469.53 1516.99 Q1471.36 1520.54 1474.97 1520.54 Q1478.61 1520.54 1480.41 1516.99 Q1482.24 1513.43 1482.24 1506.32 Q1482.24 1499.19 1480.41 1495.65 Q1478.61 1492.09 1474.97 1492.09 M1474.97 1488.38 Q1480.78 1488.38 1483.84 1492.99 Q1486.92 1497.57 1486.92 1506.32 Q1486.92 1515.05 1483.84 1519.66 Q1480.78 1524.24 1474.97 1524.24 Q1469.16 1524.24 1466.08 1519.66 Q1463.03 1515.05 1463.03 1506.32 Q1463.03 1497.57 1466.08 1492.99 Q1469.16 1488.38 1474.97 1488.38 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M1872.84 1493.08 L1861.04 1511.53 L1872.84 1511.53 L1872.84 1493.08 M1871.62 1489.01 L1877.5 1489.01 L1877.5 1511.53 L1882.43 1511.53 L1882.43 1515.42 L1877.5 1515.42 L1877.5 1523.57 L1872.84 1523.57 L1872.84 1515.42 L1857.24 1515.42 L1857.24 1510.91 L1871.62 1489.01 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M1900.16 1492.09 Q1896.55 1492.09 1894.72 1495.65 Q1892.91 1499.19 1892.91 1506.32 Q1892.91 1513.43 1894.72 1516.99 Q1896.55 1520.54 1900.16 1520.54 Q1903.79 1520.54 1905.6 1516.99 Q1907.43 1513.43 1907.43 1506.32 Q1907.43 1499.19 1905.6 1495.65 Q1903.79 1492.09 1900.16 1492.09 M1900.16 1488.38 Q1905.97 1488.38 1909.02 1492.99 Q1912.1 1497.57 1912.1 1506.32 Q1912.1 1515.05 1909.02 1519.66 Q1905.97 1524.24 1900.16 1524.24 Q1894.35 1524.24 1891.27 1519.66 Q1888.21 1515.05 1888.21 1506.32 Q1888.21 1497.57 1891.27 1492.99 Q1894.35 1488.38 1900.16 1488.38 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M2283.91 1489.01 L2302.27 1489.01 L2302.27 1492.94 L2288.19 1492.94 L2288.19 1501.42 Q2289.21 1501.07 2290.23 1500.91 Q2291.25 1500.72 2292.27 1500.72 Q2298.06 1500.72 2301.43 1503.89 Q2304.81 1507.06 2304.81 1512.48 Q2304.81 1518.06 2301.34 1521.16 Q2297.87 1524.24 2291.55 1524.24 Q2289.37 1524.24 2287.11 1523.87 Q2284.86 1523.5 2282.45 1522.76 L2282.45 1518.06 Q2284.54 1519.19 2286.76 1519.75 Q2288.98 1520.3 2291.46 1520.3 Q2295.46 1520.3 2297.8 1518.2 Q2300.14 1516.09 2300.14 1512.48 Q2300.14 1508.87 2297.8 1506.76 Q2295.46 1504.66 2291.46 1504.66 Q2289.58 1504.66 2287.71 1505.07 Q2285.86 1505.49 2283.91 1506.37 L2283.91 1489.01 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M2324.03 1492.09 Q2320.42 1492.09 2318.59 1495.65 Q2316.78 1499.19 2316.78 1506.32 Q2316.78 1513.43 2318.59 1516.99 Q2320.42 1520.54 2324.03 1520.54 Q2327.66 1520.54 2329.47 1516.99 Q2331.3 1513.43 2331.3 1506.32 Q2331.3 1499.19 2329.47 1495.65 Q2327.66 1492.09 2324.03 1492.09 M2324.03 1488.38 Q2329.84 1488.38 2332.89 1492.99 Q2335.97 1497.57 2335.97 1506.32 Q2335.97 1515.05 2332.89 1519.66 Q2329.84 1524.24 2324.03 1524.24 Q2318.22 1524.24 2315.14 1519.66 Q2312.08 1515.05 2312.08 1506.32 Q2312.08 1497.57 2315.14 1492.99 Q2318.22 1488.38 2324.03 1488.38 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,1461.17 138.959,47.2441 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,1332.63 157.857,1332.63 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,1204.09 157.857,1204.09 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,1075.55 157.857,1075.55 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,947.014 157.857,947.014 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,818.475 157.857,818.475 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,689.937 157.857,689.937 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,561.398 157.857,561.398 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,432.86 157.857,432.86 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,304.321 157.857,304.321 "/>
+<polyline clip-path="url(#clip990)" style="stroke:#000000; stroke-linecap:round; stroke-linejoin:round; stroke-width:4; stroke-opacity:1; fill:none" points="138.959,175.783 157.857,175.783 "/>
+<path clip-path="url(#clip990)" d="M83.0521 1345.97 L90.691 1345.97 L90.691 1319.61 L82.3808 1321.28 L82.3808 1317.02 L90.6447 1315.35 L95.3206 1315.35 L95.3206 1345.97 L102.959 1345.97 L102.959 1349.91 L83.0521 1349.91 L83.0521 1345.97 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M86.6401 1217.44 L102.959 1217.44 L102.959 1221.37 L81.0151 1221.37 L81.0151 1217.44 Q83.6771 1214.68 88.2604 1210.05 Q92.8669 1205.4 94.0475 1204.06 Q96.2928 1201.53 97.1724 1199.8 Q98.0752 1198.04 98.0752 1196.35 Q98.0752 1193.59 96.1308 1191.86 Q94.2095 1190.12 91.1077 1190.12 Q88.9086 1190.12 86.4549 1190.88 Q84.0244 1191.65 81.2466 1193.2 L81.2466 1188.48 Q84.0707 1187.34 86.5243 1186.76 Q88.978 1186.19 91.0151 1186.19 Q96.3854 1186.19 99.5798 1188.87 Q102.774 1191.56 102.774 1196.05 Q102.774 1198.18 101.964 1200.1 Q101.177 1202 99.0706 1204.59 Q98.4919 1205.26 95.39 1208.48 Q92.2882 1211.67 86.6401 1217.44 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M95.8298 1074.2 Q99.1863 1074.92 101.061 1077.18 Q102.959 1079.45 102.959 1082.79 Q102.959 1087.9 99.4409 1090.7 Q95.9224 1093.5 89.441 1093.5 Q87.2651 1093.5 84.9503 1093.06 Q82.6586 1092.65 80.2049 1091.79 L80.2049 1087.28 Q82.1494 1088.41 84.4642 1088.99 Q86.779 1089.57 89.3021 1089.57 Q93.7002 1089.57 95.9919 1087.83 Q98.3067 1086.1 98.3067 1082.79 Q98.3067 1079.73 96.1539 1078.02 Q94.0243 1076.28 90.2049 1076.28 L86.1771 1076.28 L86.1771 1072.44 L90.3901 1072.44 Q93.8391 1072.44 95.6678 1071.07 Q97.4965 1069.68 97.4965 1067.09 Q97.4965 1064.43 95.5984 1063.02 Q93.7234 1061.58 90.2049 1061.58 Q88.2836 1061.58 86.0845 1062 Q83.8855 1062.42 81.2466 1063.3 L81.2466 1059.13 Q83.9086 1058.39 86.2234 1058.02 Q88.5614 1057.65 90.6215 1057.65 Q95.9456 1057.65 99.0474 1060.08 Q102.149 1062.49 102.149 1066.61 Q102.149 1069.48 100.506 1071.47 Q98.8622 1073.43 95.8298 1074.2 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M93.3762 933.808 L81.5707 952.257 L93.3762 952.257 L93.3762 933.808 M92.1493 929.734 L98.0289 929.734 L98.0289 952.257 L102.959 952.257 L102.959 956.146 L98.0289 956.146 L98.0289 964.294 L93.3762 964.294 L93.3762 956.146 L77.7744 956.146 L77.7744 951.632 L92.1493 929.734 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M82.0568 801.195 L100.413 801.195 L100.413 805.13 L86.3392 805.13 L86.3392 813.603 Q87.3577 813.255 88.3762 813.093 Q89.3947 812.908 90.4132 812.908 Q96.2002 812.908 99.5798 816.079 Q102.959 819.251 102.959 824.667 Q102.959 830.246 99.4872 833.348 Q96.015 836.427 89.6956 836.427 Q87.5197 836.427 85.2512 836.056 Q83.0058 835.686 80.5984 834.945 L80.5984 830.246 Q82.6818 831.38 84.904 831.936 Q87.1262 832.491 89.603 832.491 Q93.6076 832.491 95.9456 830.385 Q98.2835 828.278 98.2835 824.667 Q98.2835 821.056 95.9456 818.95 Q93.6076 816.843 89.603 816.843 Q87.728 816.843 85.8531 817.26 Q84.0012 817.677 82.0568 818.556 L82.0568 801.195 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M91.4317 688.073 Q88.2836 688.073 86.4318 690.226 Q84.6031 692.379 84.6031 696.129 Q84.6031 699.856 86.4318 702.032 Q88.2836 704.184 91.4317 704.184 Q94.5799 704.184 96.4085 702.032 Q98.2604 699.856 98.2604 696.129 Q98.2604 692.379 96.4085 690.226 Q94.5799 688.073 91.4317 688.073 M100.714 673.421 L100.714 677.68 Q98.9548 676.847 97.1493 676.407 Q95.3669 675.967 93.6076 675.967 Q88.978 675.967 86.5243 679.092 Q84.0938 682.217 83.7466 688.536 Q85.1123 686.522 87.1725 685.458 Q89.2327 684.37 91.7095 684.37 Q96.9178 684.37 99.927 687.541 Q102.959 690.689 102.959 696.129 Q102.959 701.453 99.8113 704.67 Q96.6632 707.888 91.4317 707.888 Q85.4364 707.888 82.2651 703.305 Q79.0938 698.698 79.0938 689.971 Q79.0938 681.777 82.9827 676.916 Q86.8716 672.032 93.4225 672.032 Q95.1817 672.032 96.9641 672.379 Q98.7696 672.726 100.714 673.421 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M80.7373 544.118 L102.959 544.118 L102.959 546.109 L90.4132 578.678 L85.529 578.678 L97.3345 548.053 L80.7373 548.053 L80.7373 544.118 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M91.1077 433.728 Q87.7743 433.728 85.8531 435.51 Q83.9549 437.293 83.9549 440.418 Q83.9549 443.542 85.8531 445.325 Q87.7743 447.107 91.1077 447.107 Q94.441 447.107 96.3623 445.325 Q98.2835 443.519 98.2835 440.418 Q98.2835 437.293 96.3623 435.51 Q94.4641 433.728 91.1077 433.728 M86.4318 431.737 Q83.4225 430.996 81.7327 428.936 Q80.066 426.876 80.066 423.913 Q80.066 419.769 83.0058 417.362 Q85.9688 414.955 91.1077 414.955 Q96.2697 414.955 99.2095 417.362 Q102.149 419.769 102.149 423.913 Q102.149 426.876 100.459 428.936 Q98.7928 430.996 95.8067 431.737 Q99.1863 432.524 101.061 434.816 Q102.959 437.107 102.959 440.418 Q102.959 445.441 99.8808 448.126 Q96.8252 450.811 91.1077 450.811 Q85.3901 450.811 82.3114 448.126 Q79.2559 445.441 79.2559 440.418 Q79.2559 437.107 81.154 434.816 Q83.0521 432.524 86.4318 431.737 M84.7188 424.353 Q84.7188 427.038 86.3855 428.543 Q88.0753 430.047 91.1077 430.047 Q94.1169 430.047 95.8067 428.543 Q97.5197 427.038 97.5197 424.353 Q97.5197 421.668 95.8067 420.163 Q94.1169 418.658 91.1077 418.658 Q88.0753 418.658 86.3855 420.163 Q84.7188 421.668 84.7188 424.353 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M81.3392 320.884 L81.3392 316.624 Q83.0984 317.458 84.904 317.897 Q86.7095 318.337 88.4456 318.337 Q93.0752 318.337 95.5058 315.235 Q97.9595 312.11 98.3067 305.768 Q96.9641 307.759 94.9039 308.823 Q92.8438 309.888 90.3438 309.888 Q85.1586 309.888 82.1262 306.763 Q79.117 303.615 79.117 298.175 Q79.117 292.851 82.2651 289.634 Q85.4132 286.416 90.6447 286.416 Q96.64 286.416 99.7882 291.023 Q102.959 295.606 102.959 304.356 Q102.959 312.527 99.0706 317.411 Q95.2049 322.272 88.654 322.272 Q86.8947 322.272 85.0892 321.925 Q83.2836 321.578 81.3392 320.884 M90.6447 306.231 Q93.7928 306.231 95.6215 304.078 Q97.4734 301.925 97.4734 298.175 Q97.4734 294.449 95.6215 292.296 Q93.7928 290.12 90.6447 290.12 Q87.4966 290.12 85.6447 292.296 Q83.816 294.449 83.816 298.175 Q83.816 301.925 85.6447 304.078 Q87.4966 306.231 90.6447 306.231 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M51.6634 189.127 L59.3023 189.127 L59.3023 162.762 L50.9921 164.429 L50.9921 160.169 L59.256 158.503 L63.9319 158.503 L63.9319 189.127 L71.5707 189.127 L71.5707 193.063 L51.6634 193.063 L51.6634 189.127 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><path clip-path="url(#clip990)" d="M91.0151 161.581 Q87.404 161.581 85.5753 165.146 Q83.7697 168.688 83.7697 175.817 Q83.7697 182.924 85.5753 186.489 Q87.404 190.03 91.0151 190.03 Q94.6493 190.03 96.4548 186.489 Q98.2835 182.924 98.2835 175.817 Q98.2835 168.688 96.4548 165.146 Q94.6493 161.581 91.0151 161.581 M91.0151 157.878 Q96.8252 157.878 99.8808 162.484 Q102.959 167.067 102.959 175.817 Q102.959 184.544 99.8808 189.151 Q96.8252 193.734 91.0151 193.734 Q85.2049 193.734 82.1262 189.151 Q79.0707 184.544 79.0707 175.817 Q79.0707 167.067 82.1262 162.484 Q85.2049 157.878 91.0151 157.878 Z" fill="#000000" fill-rule="nonzero" fill-opacity="1" /><circle clip-path="url(#clip991)" cx="240.943" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="422.556" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="480.031" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="549.262" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="641.218" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="643.5" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="704.384" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="716.974" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="829.419" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="958.531" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1087.73" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1116.62" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1280.2" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1302.78" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1379.77" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1446.95" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1472.53" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1538.98" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1541.26" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1542.03" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1577.72" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1583.4" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1891.27" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1901.4" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1933.71" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1966.48" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1995.5" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2003.35" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2019.51" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2103.91" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2122.43" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2167.36" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2215.62" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2219.63" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2231.31" cy="1332.63" r="14.4" fill="#009af9" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="264.68" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="308.771" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="459.664" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="478.961" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="539.473" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="574.477" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="582.01" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="652.775" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="685.014" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="700.587" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="881.282" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="909.895" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1108.23" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1159.81" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1224.79" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1280.65" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1318.95" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1321.73" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1623.57" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1666.26" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1707.84" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1852.48" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1857.13" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2175.05" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2283.89" cy="1204.09" r="14.4" fill="#e26f46" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="395.723" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="404.442" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="410.076" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="542.777" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="557.196" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="731.711" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="739.62" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="882.106" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="922.574" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="984.901" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1001.97" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1130.95" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1131.63" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1162.14" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1166.07" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1215.81" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1241.42" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1249.38" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1289.99" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1356.52" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1394.88" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1480.76" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1481.77" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1500.37" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1518.76" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1537.23" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1617.72" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1673.57" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1972.57" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2171.69" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2203.57" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2290.1" cy="1075.55" r="14.4" fill="#3da44d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="201.614" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="300.962" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="301.849" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="339.847" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="388.694" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="581.454" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="655.808" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="684.221" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="749.514" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="797.987" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="912.444" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1086.98" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1355.26" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1399.59" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1442.63" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1451.18" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1604.04" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1654.71" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1966.51" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1984.35" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2231.79" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2236.84" cy="947.014" r="14.4" fill="#c271d2" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="203.097" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="204.92" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="225.109" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="311.479" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="416.538" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="420.501" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="441.296" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="558.091" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="596.808" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="686.224" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="694.579" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="790.369" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="867.757" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="951.802" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="972.884" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="991.735" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1022.36" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1088.87" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1112.83" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1136.18" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1198.06" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1252.21" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1478.08" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1848.44" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2092.41" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2119.44" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2289.55" cy="818.475" r="14.4" fill="#ac8d18" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="203.19" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="260.842" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="367.587" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="407.671" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="419.49" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="536.548" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="591.104" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="617.069" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="951.922" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="983.658" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1000.46" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1050.46" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1221.67" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1225.44" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1285.35" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1327.51" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1391.93" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1455.3" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1485.69" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1486.96" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1539.83" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1667.77" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1669.51" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1716.74" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1906.65" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1908.53" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1984.78" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2108.34" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2128.84" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2152.93" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2164.34" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2189.42" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2203.75" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2258.27" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2281.52" cy="689.937" r="14.4" fill="#00a9ad" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="205.158" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="213.632" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="240.498" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="424.366" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="439.43" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="455.097" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="497.711" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="527.643" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="534.173" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="554.748" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="663.04" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="679.551" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="741.499" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="750.545" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="877.1" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="923.821" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="933.512" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="987.822" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1228.71" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1273.57" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1336.15" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1347.37" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1370.63" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1546.13" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1693.44" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1889.79" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1890.45" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1905.77" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1940.21" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2031.47" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2102.82" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2140.06" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2194.87" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2245.44" cy="561.398" r="14.4" fill="#ed5d92" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="269.315" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="332.34" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="515.99" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="551.207" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="572.495" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="758.278" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="768.167" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="830.063" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="885.141" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1244.76" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1470.75" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1552.72" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1600.89" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1687.82" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1688.65" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1698.85" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1719.09" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1733.21" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1745.37" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1866.27" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1893.24" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1926.48" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1943.94" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1980.08" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2004.97" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2197.77" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2234.01" cy="432.86" r="14.4" fill="#c68125" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="239.939" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="385.556" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="406.591" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="534.44" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="879.442" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="907.919" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="938.415" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1123.13" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1289.43" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1332.52" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1359.04" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1384.38" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1501.6" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1525.93" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1530.12" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1573.44" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1639.64" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1681.91" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1689.91" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1733.86" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1750.96" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1755.77" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1881.99" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1926.81" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2026.52" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2082.62" cy="304.321" r="14.4" fill="#00a98d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="239" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="326.642" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="434.633" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="454.862" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="634.366" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="709.346" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="812.144" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1053.72" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1113" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1310.85" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1338.41" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1472.67" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1528.78" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1664.65" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1679.88" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1683.56" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1725.91" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1748.67" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1756.56" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1757.78" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1934.66" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="1945.9" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2003.12" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2121.26" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2127.19" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+<circle clip-path="url(#clip991)" cx="2287.94" cy="175.783" r="14.4" fill="#8e971d" fill-rule="evenodd" fill-opacity="0.5" stroke="none"/>
+</svg>

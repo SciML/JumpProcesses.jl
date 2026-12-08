@@ -1,12 +1,182 @@
 # Breaking updates and feature summaries across releases
 
+## 10.2.0
+  - New `isolated_copy(jprob)` returns a `JumpProblem` with its own jump state, for
+    concurrent solves and for integrators that are alive at the same time. It copies only
+    the jump aggregator's working data and rebuilds the jump callbacks around it, sharing
+    everything else, including the wrapped problem, the jumps and the stored callbacks, so it
+    is much cheaper than `deepcopy`, especially for problems built with ModelingToolkit or
+    Catalyst. StochasticDiffEq's copies of the jump state (`alias_jumps = false`, the
+    default off thread 1) now use it, so these copies share `p`, the stored callbacks and a
+    noise process passed to the `SDEProblem` with the original problem, where they used to
+    be deep copies. Ensembles are unaffected, since they copy the problem for each task
+    first. To solve one problem from several threads, give each thread its own
+    `isolated_copy`, with its own `p` (through `remake`) if callbacks modify it, and pass
+    `alias_noise = false` to `solve` if the `SDEProblem` has a noise process:
+    StochasticDiffEq otherwise writes each solve's noise path back into it, as it does for
+    any `SDEProblem`. The docs no longer recommend `deepcopy`, which copies `p`, `u0` and
+    the stored callbacks too, but with `FunctionWrapper`-based aggregators can call the
+    original problem's rate and affect functions and needs the original kept alive.
+  - `SpatialMassActionJump`s with site-dependent rates (a matrix) and `scale_rates = true`,
+    the default, now divide the rates of every reaction by the factorials of its reactant
+    stoichiometry. Only the last reaction was scaled, so the others with a stoichiometric
+    coefficient above one fired too often, for example `2A → ∅` twice as often.
+  - `VR_Direct` and `VR_DirectFW` no longer also simulate the bounded `VariableRateJump`s
+    that `Coevolve` handles. In problems with both bounded and general `VariableRateJump`s,
+    those bounded jumps fired twice as often.
+  - New `JumpDependencies` holds the dependency maps `dep_graph`, `vartojumps_map` and
+    `jumptovars_map`, passed with `JumpProblem(...; dependencies)`. Each entry of a map is
+    an `AbstractVector` of indices. It copies the maps unless built with `alias = true`, and
+    the `JumpProblem` checks their lengths and indices against the problem. The
+    `JumpProblem` takes ownership of it and may modify its maps; pass
+    `alias_dependencies = false` to leave it unchanged.
+  - The `JumpProblem` keywords `dep_graph`, `vartojumps_map` and `jumptovars_map` are
+    deprecated, and will be removed in JumpProcesses 11: pass the maps in a
+    `JumpDependencies` instead. A map given both ways is an error.
+  - `JumpProblem` now puts each map its aggregator uses into one form: every entry sorted,
+    without duplicates and with `Int` indices, and each entry of `dep_graph` listing its own
+    jump. A map already in that form is used without a copy. Seeded results can change for
+    maps given in another form, and for `RSSA` and `RSSACR` with maps generated from
+    `MassActionJump`s, whose `jumptovars_map` entries followed the order of each reaction's
+    net stoichiometry.
+  - `SortingDirect`, `RDirect`, `DirectCR`, `RSSA` and `RSSACR` now recompute their running
+    sums of the rates when rounding errors may have made them inaccurate, using a bound on
+    those errors that they update as the rates change. When every rate became zero, the
+    sums could be left slightly positive or negative instead of zero, so `RDirect` could
+    hang, `SortingDirect` could execute jumps whose rate is zero before a long enough end
+    time, `DirectCR` could sample an invalid jump index, which crashed or hung Julia, and
+    ODE and SDE solves with `SortingDirect` or `DirectCR` could throw because the next jump
+    time was far in the past. Rounding left from large rates could also bias later jump
+    times, for example after fast reactions consume a species. Seeded results change only in
+    solves where a sum is recomputed.
+  - `DirectCR` and `RSSACR` now fire rates below `eps(Float64)` in proportion to their
+    sizes. They stopped when the total rate was below `eps`, and chose among such rates
+    uniformly.
+  - `VR_FRM` builds the function it solves (the problem's function extended with the
+    integrated rates) with `SciMLBase.FullSpecialize`, unless the problem's function is
+    `NoSpecialize`; it used `AutoSpecialize` unless the problem was `FullSpecialize`. On
+    Julia 1.12 and later, the default specialization makes the solvers erase the types of
+    callbacks and allocate on every step, which made `VR_FRM` solves much slower. The docs
+    now recommend building ODE problems wrapped in a `JumpProblem` with
+    `FullSpecialize` (see the FAQ).
+
+## 10.1.1
+  - `RSSA` and `RSSACR` no longer hang when every rate is zero but some of their bounds on
+    the rates are not, as with `2A → ∅` and one `A` left: their rejection loop never
+    accepted a candidate, whatever the end time. After a long run of rejections they now
+    stop if the last candidate came after the end time or every rate is zero. `CCNRM` no
+    longer executes jumps whose rate is zero when the end time is infinite, or throws an
+    `InexactError` when every rate is zero at the start.
+
+## 10.1
+
+  - `VR_Direct` and `VR_DirectFW` now give correct jump statistics when the time span
+    doesn't start at zero. Their first step integrated the total rate from time zero
+    instead of from the start time, which lost jumps: with a constant rate of 0.5 on
+    `(5.0, 15.0)`, the mean number of jumps was 0.43 instead of 5.
+  - `VR_FRM` is faster with many `VariableRateJump`s, and compiles faster. With more than
+    three jumps, `VR_FRM()` now handles them all with one `VectorContinuousCallback`, instead
+    of one `ContinuousCallback` per jump, and its callback interpolates only the jumps'
+    integrated intensities, instead of the whole state. With 64 jumps, solves are about 13
+    times faster, and building and first solving a problem about 3 times faster.
+  - With up to three jumps, where it was faster in benchmarks, `VR_FRM()` keeps one
+    `ContinuousCallback` per jump, now also interpolating only that jump's integrated
+    intensity. `VR_FRM(; vector_callback = true)` and `VR_FRM(; vector_callback = false)`
+    select one version whatever the number of jumps. `VR_FRM` is now a parametric type,
+    `VR_FRM{vector_callback}`, where `VR_FRM()` is `VR_FRM{nothing}`, and methods for
+    `::VR_FRM` match all of them.
+  - With `vector_callback = true`, jumps whose callback options (`rootfind`,
+    `interp_points`, `save_positions`, `abstol` and `reltol`) differ are handled by one
+    `VectorContinuousCallback` per set of options.
+  - Both versions draw the same random numbers as before, so a given seed gives the same
+    trajectory, up to rounding in the event times.
+  - `VR_FRM` now ignores the `idxs` field of `VariableRateJump`s. Setting it previously
+    caused an error.
+  - Solving a `VR_FRM` problem that was remade with a state of a different length now throws
+    an `ArgumentError`. Create a new `JumpProblem` instead.
+  - `Coevolve` no longer stops firing jumps in ODE and SDE problems when a candidate time
+    equals the current time, as happens when bounded `VariableRateJump`s with the same
+    `rateinterval` are renewed together. Such a candidate became a solver stop at the
+    current time, which was never reached, and after it no `Coevolve` jump fired. With
+    two rate-1 jumps and `rateinterval = 0.1` on `(0.0, 10.0)`, each fired 1.9 times on
+    average instead of 10.
+  - `VR_Direct` and `VR_DirectFW` no longer give biased jump statistics when a rate varies
+    within a solver step, for example when the ODE part is constant and doesn't limit the
+    step size (#692). They integrated the total rate over each step with 4-point
+    Gauss-Legendre quadrature, which the solver's error control doesn't see. They now fit
+    the total rate on each step, up to the next jump, with piecewise Chebyshev
+    interpolants, refined until the integral is within the solver's `abstol` and `reltol`,
+    and root finding uses the fit instead of evaluating the rates again. The fit is computed
+    in the problem's time type, so higher precision types such as `BigFloat` get the
+    accuracy their tolerances ask for. When the steps were already short enough, solves
+    are as fast or faster: up to 2.8 times with `VR_Direct` and 1.1 to 3.9 times with
+    `VR_DirectFW`, on a benchmark with 1 to 64 jumps. When they weren't, solves take
+    longer, since the rates' variation within each step is now resolved. In SDE problems, a
+    rate that depends on a component driven by noise still needs steps that are short
+    compared with its variation, for example set with `dtmax`; `VR_FRM` doesn't.
+  - `VR_Direct` and `VR_DirectFW` now handle another callback's event cutting a solver step
+    short. They integrated the rest of the cut step with the state from before the event,
+    which biased the jump statistics when the rates depend on what the event changed: with
+    a rate that doubles at each event, a model expecting 14.5 jumps gave 10.4.
+  - The aggregators for `ConstantRateJump`s, `MassActionJump`s and bounded
+    `VariableRateJump`s no longer stop firing jumps in ODE and SDE problems when the next
+    jump's time rounds to the current time, as when a jump switches on another with a much
+    larger rate. That jump's solver stop was at the current time, which was never reached,
+    and after it no jump of the aggregator fired. Such jumps now execute right away, as
+    with `SSAStepper`. With a rate-1 jump switching on a rate-1e20 jump on `(1.0, 11.0)`,
+    the first fired once on average instead of 10 times. In ODE and SDE problems, the state
+    is saved between such jumps as `save_positions` asks, as for separate events at the
+    same time; `SSAStepper` still saves once after all of them. The solver restarts after
+    them if any of their affects leaves the derivative discontinuity set, as each would
+    as a separate event. Tied jumps don't execute after an affect calls `terminate!`, now
+    also with `SSAStepper`, or at the end time, where their times are really past it.
+  - A jump of these aggregators whose affect calls `terminate!` with a retcode other than
+    `ReturnCode.Terminated`, such as `terminate!(integrator, ReturnCode.Success)`, now
+    stops ODE and SDE solves. The next jump's stop was registered after the affect, which
+    restarted the solve. `SSAStepper` no longer advances to the end time after such a call
+    and runs the callbacks there.
+  - With `save_end = true`, the default, `SSAStepper` now saves the state where
+    `terminate!` stopped the solve, as OrdinaryDiffEq does. Without saves at jumps, a
+    terminated solve returned only its initial state, or no state with `save_start = false`.
+  - With `Coevolve` and `SSAStepper`, the state is now saved after a jump that is followed
+    by a rejected candidate at the same time. The rejection used to skip that save.
+  - General `VariableRateJump`s now work in out-of-place ODE and SDE problems. With
+    `VR_FRM`, out-of-place ODE problems fired no jumps, since the rates were written over
+    the integrated intensities in the state, and out-of-place SDE problems failed to build.
+    `VR_Direct` and `VR_DirectFW` threw a `MethodError`; they now also work with immutable
+    states such as `SVector`s. `VR_FRM` still doesn't, since its extended state can't hold
+    one. `similar(A, T, size(A))` for an `ExtendedJumpArray` `A` now returns an
+    `ExtendedJumpArray`, as `similar(A, T, axes(A))` already did.
+  - DiffEqCallbacks is no longer a dependency.
+
+## 10.0.1
+
+  - StochasticDiffEq, ModelingToolkit, and Catalyst now support JumpProcesses 10 (see the
+    10.0 notes below), so the transitional-release notices are removed. The tests and
+    docs use only registered packages.
+  - `VR_FRM` now keeps `SciMLBase.FullSpecialize` and `SciMLBase.NoSpecialize` when it
+    rebuilds the problem's function. Previously every specialization became
+    `AutoSpecialize`. With `FullSpecialize`, `VR_FRM` solves allocate less and are often
+    faster, but each new model takes longer to compile.
+  - `VR_FRM` no longer slows down with more than 32 `VariableRateJump`s. Its rate
+    evaluation recursed over the jumps, which Julia only infers for up to 32 elements, so
+    with more jumps every rate evaluation was dynamically dispatched and allocated.
+    `VariableRateJump`s passed as a `Vector`, for example through
+    `JumpSet(; variable_jumps)`, are now converted to a `Tuple` once, when the
+    `JumpProblem` is built, so their rates are evaluated the same type-stable way.
+  - Under `SciMLBase.AutoDespecialize`, the integrator passes the jumps a
+    `SciMLBase.DespecializedParameters`. The aggregators that store rate functions in
+    `FunctionWrapper`s now throw an `ArgumentError` saying to use `FullSpecialize`,
+    instead of a `MethodError` at the first rate evaluation.
+  - The SciMLBase compat lower bound is now 3.46.
+
 ## 10.0 (Breaking)
 
-JumpProcesses 10.0 is a transitional release. StochasticDiffEq, ModelingToolkit, and
-Catalyst do not yet support it, so environments that include them keep JumpProcesses
-9.x until their updates, and JumpProcesses 10.0.1, are released. Jump problems coupled
-to delay differential equations (DDEs) are not supported in JumpProcesses 10.0 at this
-time.
+JumpProcesses 10.0 was released as a transitional release, before its downstream packages
+supported it. They now do, from StochasticDiffEqCore 2.2.5, StochasticDiffEqImplicit
+2.2.2, and StochasticDiffEqLeaping 2.1.1, ModelingToolkitBase 1.78 (ModelingToolkit
+11.46), and Catalyst 17. Jump problems coupled to delay differential equations (DDEs) are
+not supported in JumpProcesses 10 at this time.
 
   - **Breaking**: The `rng` keyword argument has been removed from
     `JumpProblem`. Pass `rng` to `solve` or `init` instead:

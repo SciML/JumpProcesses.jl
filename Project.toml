@@ -1,14 +1,13 @@
 name = "JumpProcesses"
 uuid = "ccbc3e58-028d-4f4c-8cd5-9ae44345cda5"
 authors = ["Chris Rackauckas <accounts@chrisrackauckas.com>"]
-version = "10.0.0"
+version = "10.2.0"
 
 [deps]
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
 ArrayInterface = "4fba245c-0d91-5ea0-9b3e-6abc04ee57a9"
 DataStructures = "864edb3b-99cc-5e75-8d2d-829cb0a9cfe8"
 DiffEqBase = "2b5f629d-d688-5b77-993f-72d75c75574e"
-DiffEqCallbacks = "459566f4-90b8-5000-8ac3-15dfb0a30def"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
 FunctionWrappers = "069b7b12-0de2-55c6-9aab-29f3d0a68a2e"
 Graphs = "86223c79-3864-5bf0-83f7-82e725a168b6"
@@ -45,10 +44,12 @@ FastBroadcast = "1.3.2, 1"
 ForwardDiff = "0.10.36, 1"
 FunctionWrappers = "1.1.3"
 Graphs = "1.14.0"
+InteractiveUtils = "1"
 KernelAbstractions = "0.9.36"
 LinearAlgebra = "1"
 LinearSolve = "5.2"
 OrdinaryDiffEq = "7.0.0, 7"
+OrdinaryDiffEqBDF = "2.4.5, 2"
 OrdinaryDiffEqCore = "4.3.0, 4"
 OrdinaryDiffEqFunctionMap = "2.0.0, 2"
 Pkg = "1"
@@ -57,38 +58,31 @@ PrecompileTools = "1.2.1"
 Random = "1"
 RecursiveArrayTools = "4.3.0, 4"
 SafeTestsets = "0.1"
-SciMLBase = "3.34"
+SciMLBase = "3.46"
 SciMLTesting = "2.8"
 SimpleNonlinearSolve = "2, 3"
 StableRNGs = "1"
 StaticArrays = "1.9.18"
 Statistics = "1"
 StochasticDiffEq = "7.0.0, 7"
-StochasticDiffEqCore = "2.2.3"
-StochasticDiffEqImplicit = "2.2.1"
-StochasticDiffEqLeaping = "2.1.0"
+StochasticDiffEqCore = "2.2.5"
+StochasticDiffEqImplicit = "2.2.2"
+StochasticDiffEqLeaping = "2.1.1"
 SymbolicIndexingInterface = "0.3.48"
 Test = "1"
 julia = "1.10"
 
-[sources]
-# Temporary: tests use a commit of the StochasticDiffEq branch for JumpProcesses 10
-# (OrdinaryDiffEq.jl#4836), which removes the need for a JumpProcesses StochasticDiffEqCore
-# extension. Implicit and Leaping are pinned too, since their registered versions do not
-# admit JumpProcesses 10. Remove when those releases are registered. Julia 1.10 ignores
-# [sources]; see test/test_groups.toml.
-StochasticDiffEqCore = {url = "https://github.com/isaacsas/OrdinaryDiffEq.jl.git", rev = "1de403a5e59474fab9a43bf60d376391734eb65b", subdir = "lib/StochasticDiffEqCore"}
-StochasticDiffEqImplicit = {url = "https://github.com/isaacsas/OrdinaryDiffEq.jl.git", rev = "1de403a5e59474fab9a43bf60d376391734eb65b", subdir = "lib/StochasticDiffEqImplicit"}
-StochasticDiffEqLeaping = {url = "https://github.com/isaacsas/OrdinaryDiffEq.jl.git", rev = "1de403a5e59474fab9a43bf60d376391734eb65b", subdir = "lib/StochasticDiffEqLeaping"}
-
 [extras]
 Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
+DiffEqCallbacks = "459566f4-90b8-5000-8ac3-15dfb0a30def"
 FastBroadcast = "7034ab61-46d4-4ed7-9d0f-46aef9175898"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+InteractiveUtils = "b77e0a4c-d291-57a0-90e8-8db25a27a240"
 KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 LinearSolve = "7ed4a6bd-45f5-4d41-b270-4a48e9bafcae"
 OrdinaryDiffEq = "1dea7af3-3e70-54e6-95c3-0bf5283fa5ed"
+OrdinaryDiffEqBDF = "6ad6398a-0878-4a85-9266-38940aa047c8"
 OrdinaryDiffEqFunctionMap = "d3585ca7-f5d3-4ba6-8057-292ed1abd90f"
 Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 SafeTestsets = "1bc83da4-3b8d-516f-aca4-4fe02f6d838f"
@@ -102,4 +96,4 @@ StochasticDiffEqLeaping = "aefaaa88-39f2-4e89-b162-d61b7e8cc81b"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Adapt", "FastBroadcast", "ForwardDiff", "KernelAbstractions", "LinearAlgebra", "LinearSolve", "OrdinaryDiffEq", "OrdinaryDiffEqFunctionMap", "Pkg", "SafeTestsets", "SciMLTesting", "StableRNGs", "Statistics", "StochasticDiffEq", "StochasticDiffEqCore", "StochasticDiffEqImplicit", "StochasticDiffEqLeaping", "Test"]
+test = ["Adapt", "DiffEqCallbacks", "FastBroadcast", "ForwardDiff", "InteractiveUtils", "KernelAbstractions", "LinearAlgebra", "LinearSolve", "OrdinaryDiffEq", "OrdinaryDiffEqBDF", "OrdinaryDiffEqFunctionMap", "Pkg", "SafeTestsets", "SciMLTesting", "StableRNGs", "Statistics", "StochasticDiffEq", "StochasticDiffEqCore", "StochasticDiffEqImplicit", "StochasticDiffEqLeaping", "Test"]

@@ -288,7 +288,8 @@ supports bounded `VariableRateJump`s, in this case we choose the `Coevolve`
 aggregator.
 
 ```@example tut1
-jprob = JumpProblem(dprob, Coevolve(), vrj1, deathcrj; dep_graph)
+dependencies = JumpDependencies(; dep_graph)
+jprob = JumpProblem(dprob, Coevolve(), vrj1, deathcrj; dependencies)
 sol = solve(jprob, SSAStepper())
 plot(sol, labels = ["N(t)" "D(t)"], xlabel = "t", legend = :topleft)
 ```
@@ -302,7 +303,7 @@ assumption, we would define a general `VariableRateJump` as following:
 vrj2 = VariableRateJump(rate1, affect1!)
 ```
 
-Since the death rate now depends on a variable, `u[2]`, modified by a general
+Since the death rate now depends on a variable, `u[1]`, modified by a general
 `VariableRateJump` (i.e., one that is not bounded), we also need to redefine the
 death jump process as a general `VariableRateJump`
 

@@ -197,7 +197,10 @@ must also specify
     interval `t` to `t + rateinterval(u, p, t)` at time `t` given state `u` and
     parameters `p`.
   - `rateinterval(u, p, t)`, a function which computes a time interval `t` to `t + rateinterval(u, p, t)` given state `u` and parameters `p` over which the
-    `urate` bound will hold (and `lrate` bound if provided, see below).
+    `urate` bound will hold (and `lrate` bound if provided, see below). It must be
+    positive, with `t + rateinterval(u, p, t) > t`, at every time `t` before the end
+    time `T` of the time span, though it may reach zero at `T`, as `T - t` does. A
+    zero-length interval before then is invalid and can make the solve loop forever.
 
 For increased performance, one can also specify a lower bound that should be
 valid over the same `rateinterval`
@@ -214,10 +217,15 @@ Note that
     `Coevolve` aggregator.
   - Any `JumpProblem` with `VariableRateJump` that *does not use* the
     `Coevolve` aggregator  must be coupled to a continuous problem type such as
-    an `ODEProblem` to handle time-stepping. Continuous time-stepper will ignore
-    the provided aggregator and treat *all* `VariableRateJump`s as
-    `ContinuousCallback`s, using the `rate(u, p, t)` function to construct the
-    `condition` function that triggers a callback.
+    an `ODEProblem` to handle time-stepping. The `VariableRateJump`s are then
+    handled not by the provided aggregator, but by the variable rate aggregator
+    chosen with the `vr_aggregator` keyword argument of `JumpProblem`: one of
+    [`VR_FRM`](@ref) (the default), [`VR_Direct`](@ref) and
+    [`VR_DirectFW`](@ref). These use callbacks of the continuous solver to
+    determine when the jumps occur. See
+    [How jumps are simulated](@ref algorithms_overview) for how they work, and
+    [VR_Direct and VR_DirectFW](@ref vr_direct_algorithm) for how `VR_Direct`
+    integrates the rates.
   - When using `Coevolve` with a `JumpProblem` coupled to a continuous problem
     such as an `ODEProblem`, the aggregator will handle the jumps in same way
     that it does with `SSAStepper`. However, *ensure that given `t` the bounds
@@ -293,6 +301,15 @@ further callbacks can be passed to `solve` or `init`.
     `solve`/`init` instead, and use `remake(prob; callback = nothing)` to remove them
     from an existing problem.
 
+!!! tip "Use `FullSpecialize` for jumps coupled to an ODE"
+
+    On Julia 1.12 and later, build an ODE/DDE/DAE problem that you wrap in a
+    `JumpProblem` with `SciMLBase.FullSpecialize`, e.g.
+    `ODEProblem{true, SciMLBase.FullSpecialize}(f, u0, tspan, p)`. With the default
+    specialization the solvers erase the types of the jump callbacks and allocate on every
+    time step, which can make jump simulations considerably slower. See
+    [this FAQ entry](@ref faq_fullspecialize).
+
 Note that a `JumpProblem`/`JumpSet` can only have 1 `RegularJump` (since a
 `RegularJump` itself describes multiple processes together). Similarly, it can
 only have one `MassActionJump` (since it also describes multiple processes
@@ -308,7 +325,9 @@ offer different trade-offs. However, all aggregators describe the realization of
 each and every individual jump chronologically. Since they do not skip any
 jumps, they are considered exact methods. Note that none of the aggregators
 discussed in this section can be used with `RegularJumps` which are used for
-time-step based (inexact) τ-leaping methods.
+time-step based (inexact) τ-leaping methods. See
+[How jumps are simulated](@ref algorithms_overview) for how the aggregators are
+coupled to time stepping.
 
 The current aggregators are (note that an italicized name indicates the
 aggregator requires various types of dependency graphs, see the next section):
@@ -361,13 +380,18 @@ method.
 ## Jump Aggregators Requiring Dependency Graphs
 
 Italicized constant rate jump aggregators above require the user to pass a
-dependency graph to `JumpProblem`. `Coevolve`, `DirectCR`, `NRM`, and
-`SortingDirect` require a jump-jump dependency graph, passed through the named
-parameter `dep_graph`. i.e.,
+dependency graph to `JumpProblem`, in a [`JumpDependencies`](@ref) given with the
+`dependencies` keyword. `Coevolve`, `DirectCR`, `NRM`, and `SortingDirect` require
+a jump-jump dependency graph, `dep_graph`, i.e.,
 
 ```julia
-JumpProblem(prob, DirectCR(), jump1, jump2; dep_graph = your_dependency_graph)
+dependencies = JumpDependencies(; dep_graph = your_dependency_graph)
+JumpProblem(prob, DirectCR(), jump1, jump2; dependencies)
 ```
+
+Passing the maps as `JumpProblem` keywords, as in
+`JumpProblem(prob, DirectCR(), jump1, jump2; dep_graph = your_dependency_graph)`, is
+deprecated.
 
 For systems with only `MassActionJump`s, or those generated from a
 [Catalyst](https://docs.sciml.ai/Catalyst/stable/) `reaction_network`, this
@@ -375,24 +399,24 @@ graph will be auto-generated. Otherwise, you must construct the dependency graph
 whenever the set of jumps include `ConstantRateJump`s and/or bounded
 `VariableRateJump`s.
 
-Dependency graphs are represented as a `Vector{Vector{Int}}`, with the `i`th
-vector containing the indices of the jumps for which rates must be recalculated
-when the `i`th jump occurs. Internally, all `MassActionJump`s are ordered before
+A dependency graph is a collection of collections of integer indices, such as a
+`Vector{Vector{Int}}`, with the `i`th entry containing the indices of the jumps for
+which rates must be recalculated when the `i`th jump occurs. Internally, all `MassActionJump`s are ordered before
 `ConstantRateJump`s and bounded `VariableRateJump`s. General `VariableRateJump`s
 are not handled by aggregators, and so not included in the jump ordering for
 dependency graphs. Note that the relative order between `ConstantRateJump`s and
 relative order between bounded `VariableRateJump`s is preserved. In this way, one
 can precalculate the jump order to manually construct dependency graphs.
 
-`RSSA` and `RSSACR` require two different types of dependency graphs, passed
-through the following `JumpProblem` kwargs:
+`RSSA` and `RSSACR` require two different types of dependency graphs, passed as
+the following fields of a `JumpDependencies`:
 
-  - `vartojumps_map` - A `Vector{Vector{Int}}` mapping each variable index, `i`,
-    to a set of jump indices. The jump indices correspond to jumps with rate
-    functions that depend on the value of `u[i]`.
-  - `jumptovars_map` - A `Vector{Vector{Int}}`  mapping each jump index to a set
-    of variable indices. The corresponding variables are those that have their
-    value, `u[i]`, altered when the jump occurs.
+  - `vartojumps_map` - A map, such as a `Vector{Vector{Int}}`, from each variable
+    index, `i`, to a set of jump indices. The jump indices correspond to jumps with
+    rate functions that depend on the value of `u[i]`.
+  - `jumptovars_map` - A map, such as a `Vector{Vector{Int}}`, from each jump index
+    to a set of variable indices. The corresponding variables are those that have
+    their value, `u[i]`, altered when the jump occurs.
 
 For systems generated from a [Catalyst](https://docs.sciml.ai/Catalyst/stable/)
 `reaction_network` these will be auto-generated. Otherwise, you must explicitly
@@ -449,7 +473,7 @@ including parameter-mapped mass-action working rates, from the problem being
 solved, and `remake` does not overwrite rates in a shared parameter-mapped
 definition. The original and remade problems must not be solved concurrently, or
 used for integrators that are alive at the same time; create independent copies
-with `deepcopy` instead. See the
+with [`isolated_copy`](@ref) instead. See the
 [ensembles and problem reuse tutorial](@ref ensembles_problem_reuse).
 `SortingDirect` also retains its learned search order, so a reused problem can
 have different initial sampling state even with the same seed.

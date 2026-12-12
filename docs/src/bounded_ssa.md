@@ -159,20 +159,14 @@ construction and the `affect!` restrictions above do not apply to it.
     jump-only, no continuous drift, no `VariableRateJump`.
   - `BoundedSSA` requires a callback-free solve. A nonempty callback passed to `JumpProblem`
     or to `solve` raises an `ArgumentError` when it is included in the solve.
-  - The state `u0` must be array-valued (indexable, e.g. a `Vector`); scalar states are not
-    supported and error early.
-  - **Numeric state type.** As an *implementation* choice, `BoundedSSA` advances a single working
-    state vector that is seeded from the parameter (`u = u0 .+ z`, where `z` is a zero of the
-    parameter's numeric type), so that an injected `StochasticTriple` promotes the whole state
-    through that seed. Its element type is therefore fixed once, at
-    `float(promote_type(typeof(rate_bound), eltype(u0)))`, further promoted by the parameter's
-    numeric/AD type — wide enough to hold the parameter-derived AD scalar. Consequently an
-    **integer** population is returned as `Float64`, in contrast to [`SSAStepper`](@ref), which
-    preserves the integer eltype. This is not mathematically required — a rate function can
-    return a real propensity from an integer state — but a consequence of carrying one
-    differentiable state vector. When the state, tunable parameters and `rate_bound` are all
-    `Float32`, `BoundedSSA` keeps `Float32` throughout rather than promoting to `Float64` (mixed
-    types promote as usual).
+  - The state `u0` must be array-valued. The working state and saved states preserve its shape.
+  - The state element type combines the floating-point type of the initial state with the
+    parameter types, including `StochasticTriple` when differentiating. Propensity arithmetic
+    uses the promoted type of the bound and evaluated rates, with at least `Float32` precision.
+  - During differentiation, rate functions must support StochasticAD's operations on the
+    `StochasticTriple` inputs they receive. Comparisons whose truth value can change under a
+    stochastic perturbation can throw an error. For a first-order death jump, the arithmetic
+    rate `p[1] * u[1]` reaches zero at extinction without a population-dependent branch.
   - For a `MassActionJump` rate constant to be *differentiated* it must flow from `p` via a
     `param_idxs` / `param_mapper` jump (the combinatoric scaling is matched); a jump with fixed
     numeric `scaled_rates` still simulates, but those constants carry no derivative. MTK /

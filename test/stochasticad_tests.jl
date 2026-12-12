@@ -173,6 +173,20 @@ end
         @test abs(g) > 1.0
     end
 
+    @testset "mixed-precision state updates preserve a differentiated invariant" begin
+        change = 16_777_217
+        rate(u, p, t) = (1 - u[1]) * p[1]
+        affect!(i) = (i.u[1] += 1; i.u[2] += change; nothing)
+        jump = ConstantRateJump(rate, affect!)
+        Random.seed!(1)
+        estimate = derivative_estimate(0.5f0) do p
+            prob = JumpProblem(DiscreteProblem([0.0, 0.0], (0.0, 2.0), [p]), Direct(), jump)
+            u = solve(prob, BoundedSSA(; rate_bound = 1.0); seed = 1).u[end]
+            return u[2] - change * u[1]
+        end
+        @test iszero(estimate)
+    end
+
     @testset "insufficient reactants have zero rate derivative" begin
         initial = [0.5, 0.0]
         reaction = MassActionJump([[1 => 3]], [[1 => -3, 2 => 1]]; param_idxs = [1])
@@ -246,7 +260,7 @@ end
             integ -> (integ.u[1] -= 1; integ.u[2] += 1; nothing))
         rev = ConstantRateJump((u, p, t) -> p[2] * u[2],
             integ -> (integ.u[2] -= 1; integ.u[1] += 1; nothing))
-        jp = JumpProblem(DiscreteProblem([N, 0], (0.0f0, T), Float32[1.0, 0.5]), Direct(), conv, rev)
+        jp = JumpProblem(DiscreteProblem(Float32[N, 0], (0.0f0, T), Float32[1.0, 0.5]), Direct(), conv, rev)
         sol = solve(jp, BoundedSSA(; rate_bound = Λ); saveat = [T])
         @test eltype(sol.u[end]) === Float32          # stayed Float32, no promotion
         @test 0 <= sol.u[end][1] <= N

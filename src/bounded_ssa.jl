@@ -101,11 +101,12 @@ function _bssa_tunables(p)
     SciMLStructures.canonicalize(SciMLStructures.Tunable(), p)[1] : p
 end
 
-# zero of the parameter's number type; adding it to `u0` promotes the state to an AD type
 function _bssa_parameter_zero(p, ::Type{T}) where {T}
-    p isa SciMLBase.NullParameters && return zero(T)
+    state_zero = zero(T)
+    p isa SciMLBase.NullParameters && return state_zero
     tunables = _bssa_tunables(p)
-    return tunables isa Number ? 0 * tunables : 0 * sum(tunables)
+    return tunables isa Number ? state_zero + zero(tunables) :
+           mapreduce(zero, +, tunables; init = state_zero)
 end
 
 function _bssa_ma_delta(net_stoch_r, n, ::Type{T}) where {T}
@@ -148,17 +149,17 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
 
     saveat_times, ss, se = _process_saveat(saveat, (t0, tf), save_start, save_end)
 
-    Tf = float(promote_type(typeof(Λ), eltype(u0)))
-    Δ = Vector{Vector{Tf}}(undef, K)
+    z = _bssa_parameter_zero(p, float(eltype(u0)))
+    u = map(x -> x + z, collect(u0))
+
+    state_type = eltype(u)
+    Δ = Vector{Vector{state_type}}(undef, K)
     for k in 1:Kc
-        Δ[k] = _bssa_additive_change(cjumps[k], u0, p, t0)
+        Δ[k] = vec(_bssa_additive_change(cjumps[k], u0, p, t0))
     end
     for r in 1:nrx
-        Δ[Kc + r] = _bssa_ma_delta(maj.net_stoch[r], n, Tf)
+        Δ[Kc + r] = _bssa_ma_delta(maj.net_stoch[r], n, state_type)
     end
-
-    z = _bssa_parameter_zero(p, Tf)
-    u = [u0[i] + z for i in 1:n]
 
     tsave = typeof(t0)[]
     usave = typeof(u)[]
@@ -168,7 +169,8 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
     end
 
     # candidate times depend only on Λ, never on the parameters
-    M = pois_rand(rng, Λ * ΔT)
+    base_rate_type = promote_type(Float32, typeof(float(Λ)))
+    M = pois_rand(rng, convert(base_rate_type, Λ) * ΔT)
     ctimes = sort!(t0 .+ ΔT .* rand(rng, M))
 
     ma_rates = if nrx == 0
@@ -182,7 +184,7 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
     end
 
     rates = Vector{Real}(undef, K)
-    sel = fill(z, n)
+    sel = similar(u)
 
     save_idx = 1
     for m in 1:M
@@ -193,9 +195,10 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
             save_idx += 1
         end
 
-        rate_type = typeof(float(Λ))
+        rate_time = t0 isa AbstractFloat ? oftype(t0, tm) : tm
+        rate_type = base_rate_type
         @inbounds for k in 1:K
-            rate = k <= Kc ? cjumps[k].rate(u, p, tm) :
+            rate = k <= Kc ? cjumps[k].rate(u, p, rate_time) :
                    _bssa_ma_rate(u, maj, ma_rates, k - Kc)
             rates[k] = rate
             rate_type = promote_type(rate_type, typeof(rate))
@@ -248,8 +251,8 @@ end
     bounded_ssa_path(jprob, p; rate_bound, saveat = tf, save_start = nothing,
                      save_end = nothing, tspan = jprob.prob.tspan, rng = nothing, seed = nothing)
 
-Run [`BoundedSSA`](@ref) with parameters `p` and return the saved states as a `Vector` of state
-vectors. `p` may be a numeric collection or a SciMLStructures object, in which case its tunable
+Run [`BoundedSSA`](@ref) with parameters `p` and return a `Vector` of saved state arrays.
+`p` may be a numeric collection or a SciMLStructures object, in which case its tunable
 portion is differentiated.
 """
 function bounded_ssa_path(jprob, p; rate_bound, saveat = last(jprob.prob.tspan),

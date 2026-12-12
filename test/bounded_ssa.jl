@@ -50,7 +50,8 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
     # Every value is Float32; assert no saved state is promoted to Float64.
     @testset "Float32 ConstantRateJump keeps Float32 state" begin
         T, Λ = 1.0f0, 60.0f0
-        death = ConstantRateJump((u, p, t) -> p[1] * u[1], integ -> (
+        rate(u, p, t::Float32) = p[1] * u[1]
+        death = ConstantRateJump(rate, integ -> (
             integ.u[1] -= 1; nothing))
         jprob = JumpProblem(DiscreteProblem(Float32[100], (0.0f0, T), Float32[0.5]),
             Direct(), death)
@@ -172,6 +173,62 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         @test sol.u[end][1] == discrete.u0[1]
         @test sol.u[end][2] > 0
         @test eltype(sol.u[end]) === Float32
+    end
+
+    @testset "wide state updates are independent of parameter precision" begin
+        rate(u, p, t) = (1 - u[1]) * p[1]
+        affect!(i) = (i.u[1] += 1; i.u[2] += 1.0e40; nothing)
+        jp = JumpProblem(DiscreteProblem([0.0, 0.0], (0.0, 10.0), Float32[1]),
+            Direct(), ConstantRateJump(rate, affect!))
+        sol = solve(jp, BoundedSSA(; rate_bound = 1.0); seed = 1)
+        @test sol.u[end] == [1.0, 1.0e40]
+    end
+
+    @testset "mass-action increments use the working state type" begin
+        stoich = 65_536
+        jump = MassActionJump([Pair{Int, Int}[]], [[1 => 1, 2 => stoich]];
+            param_idxs = [1], scale_rates = false)
+        prob = DiscreteProblem(Float16[0, 0], (0.0, 10.0), [1.0])
+        sol = solve(JumpProblem(prob, Direct(), jump), BoundedSSA(; rate_bound = 1.0); seed = 1)
+        firings, product = sol.u[end]
+        @test firings > 0
+        @test product == stoich * firings
+    end
+
+    @testset "Float16 channel selection preserves the total propensity" begin
+        reactions = 2048
+        rate = Float16(2.0^-12)
+        reactants = fill(Pair{Int, Int}[], reactions)
+        changes = fill([1 => 1], reactions)
+        mass_action = MassActionJump(fill(rate, reactions), reactants, changes;
+            scale_rates = false)
+        jp = JumpProblem(DiscreteProblem([0.0], (0.0, 4096.0), Float16[1]),
+            Direct(), mass_action)
+        sol = solve(jp, BoundedSSA(; rate_bound = Float16(1)); seed = 1)
+        expected = 4096.0 * reactions * rate
+        @test abs(only(sol.u[end]) - expected) < 6 * sqrt(expected)
+    end
+
+    @testset "array state shape is preserved" begin
+        initial = zeros(2, 2)
+        rate(u, p, t) = u[1, 2] < 2 ? 1.0 : 0.0
+        affect!(i) = (i.u[1, 2] += 1; nothing)
+        jp = JumpProblem(DiscreteProblem(initial, (0.0, 50.0)),
+            Direct(), ConstantRateJump(rate, affect!))
+        sol = solve(jp, BoundedSSA(; rate_bound = 1.0); seed = 1)
+        @test sol.u[end] == [0.0 2.0; 0.0 0.0]
+        @test iszero(initial)
+    end
+
+    @testset "state initialization uses parameter types without summing values" begin
+        jump = ConstantRateJump((u, p, t) -> 1.0, i -> (i.u[1] += 1; nothing))
+        alg = BoundedSSA(; rate_bound = 1.0)
+        for p in ((), fill(floatmax(Float64), 2), Float32[1])
+            prob = DiscreteProblem([16_777_217], (0.0, 10.0), p)
+            sol = solve(JumpProblem(prob, Direct(), jump), alg; seed = 1)
+            @test sol.u[1] == prob.u0
+            @test only(sol.u[end]) > only(prob.u0)
+        end
     end
 
     @testset "integer propensities do not wrap during bound checking" begin

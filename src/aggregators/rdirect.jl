@@ -107,6 +107,13 @@ function generate_jumps!(p::RDirectJumpAggregation, integrator, u, params, t)
     @inbounds while cur_rates[rx] < rand(rng) * max_rate
         rx = trunc(Int, rand(rng) * num_rxs) + 1
         counter += 1
+        # `max_rate` is only lowered after a jump, so it can be far above every rate when
+        # the largest one has just dropped; tighten it here once there were too many
+        # rejections, instead of drawing about `max_rate / sum_rate` candidates
+        if counter == p.counter_threshold + 1
+            max_rate = maximum(cur_rates)
+            p.max_rate = max_rate
+        end
     end
 
     p.counter = counter

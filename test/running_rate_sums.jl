@@ -142,3 +142,30 @@ end
     @test all(pt.gsums[gid] == sum(priorities[group.pids[1:(group.numpids)]]; init = 0.0)
     for (gid, group) in enumerate(pt.groups))
 end
+
+# When the jump with the largest rate dropped to a much smaller rate, RDirect kept sampling
+# against the old maximum until the next jump, so each jump took about `max_rate / sum_rate`
+# rejections (issue #697). Here B's rate goes from 1e6 back to 0 after each A.
+@testset "RDirect lowers a stale maximum rate while sampling" begin
+    rateA(u, p, t) = 1.0
+    affectA!(integrator) = (integrator.u[1] += 1; nothing)
+    rateB(u, p, t) = p * u[1]
+    affectB!(integrator) = (integrator.u[1] -= 1; integrator.u[2] += 1; nothing)
+    jumps = (ConstantRateJump(rateA, affectA!), ConstantRateJump(rateB, affectB!))
+    dprob = DiscreteProblem([0, 0], (0.0, 10.0), 1e6)
+    jprob = JumpProblem(dprob, RDirect(), jumps...; dep_graph = [[1, 2], [2]],
+        save_positions = (false, false))
+    a = jprob.discrete_jump_aggregation
+    max_counter = Ref(0)
+    function record!(integrator)
+        max_counter[] = max(max_counter[], a.counter)
+        u_modified!(integrator, false)
+    end
+    cb = DiscreteCallback((u, t, integrator) -> true, record!;
+        save_positions = (false, false))
+    for seed in 1:5
+        sol = solve(jprob, SSAStepper(); rng = StableRNG(seed), callback = cb)
+        @test sol.u[end][1] == 0 && sol.u[end][2] > 0
+    end
+    @test max_counter[] < 1000
+end

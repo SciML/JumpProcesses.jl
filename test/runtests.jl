@@ -9,6 +9,12 @@ function activate_gpu_env()
     Pkg.instantiate()
 end
 
+function activate_stochasticad_env()
+    Pkg.activate(joinpath(@__DIR__, "stochasticad"))
+    Pkg.develop(PackageSpec(path = dirname(@__DIR__)))
+    Pkg.instantiate()
+end
+
 @time begin
     if GROUP == "QA"
         @time @safetestset "QA Tests" begin include("qa.jl") end
@@ -44,6 +50,7 @@ end
         @time @safetestset "Every rate zero" begin include("zero_rates.jl") end
         @time @safetestset "Running rate sums" begin include("running_rate_sums.jl") end
         @time @safetestset "Jump dependencies" begin include("jump_dependencies.jl") end
+        @time @safetestset "BoundedSSA Tests" begin include("bounded_ssa.jl") end
     end
     if GROUP == "All" || GROUP == "InterfaceII"
         @time @safetestset "Saveat Regression test" begin include("saveat_regression.jl") end
@@ -85,6 +92,14 @@ end
         @time @safetestset "GPU Tau Leaping test" begin include("gpu/regular_jumps.jl") end
         @time @safetestset "GPU SSA test" begin include("gpu/ssa.jl") end
         @time @safetestset "GPU Explicit Tau Leaping test" begin include("gpu/explicit_tau.jl") end
+    end
+
+    if GROUP == "StochasticAD"
+        # Set up the isolated `stochasticad` project, then run its tests in a fresh
+        # Julia process so it does not clash with the main test environment. If the
+        # tests fail, `run` makes the overall suite fail too.
+        activate_stochasticad_env()
+        @time run(`$(Base.julia_cmd()) --project=$(joinpath(@__DIR__, "stochasticad")) $(joinpath(@__DIR__, "stochasticad_tests.jl"))`)
     end
 
     if GROUP == "Correctness"

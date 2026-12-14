@@ -68,6 +68,19 @@ algorithms are optimized for pure jump problems.
     Callbacks can only evaluate an `SSAStepper` integrator at its current time,
     unless the problem is solved with `SSAStepper(; save_uprev = true)`; see
     [Saving with callbacks and evaluating the integrator](@ref ssa_integrator_evaluation).
+  - `BoundedSSA`: a uniformization (thinning) SSA for jump-only `ConstantRateJump`
+    `DiscreteProblem`s, called as `solve(jprob, BoundedSSA(; rate_bound))` with a
+    constant bound on the total propensity. Unlike `SSAStepper` it is designed to
+    compose with automatic differentiation: when `StochasticAD.jl` is loaded and a
+    `StochasticTriple` parameter is used, `derivative_estimate` /
+    `stochastic_triple` give correct gradients of expectations over the process
+    (including state-dependent rates); it supports `saveat` for the full path. With
+    ordinary parameters it is just an (unbiased) SSA simulation. Valid whenever the
+    total propensity is bounded over the trajectory (e.g. population-bounded
+    systems); currently `ConstantRateJump`s and `MassActionJump`s with additive
+    affects only (no `VariableRateJump` yet). See [`BoundedSSA`](@ref) and the
+    [differentiable simulation guide](@ref bounded_ssa) for the `rate_bound`
+    contract, the uniformization construction, and the `affect!` requirements.
 
 ### [Supported state types](@id ssa_state_types)
 

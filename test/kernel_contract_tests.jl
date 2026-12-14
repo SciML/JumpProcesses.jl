@@ -3,7 +3,7 @@ import SciMLBase
 
 # No allocation or kernel-launch methods: seed rejection must happen before
 # either is needed, even when no actual GPU is available to the test process.
-struct UnseedableKernelBackend <: KernelAbstractions.GPU end
+struct UnseedableKernelBackend <: KernelAbstractions.Backend end
 
 function run_kernel_rng_tests(backend, alg, jump_prob; kwargs...)
     ensemble_prob = EnsembleProblem(jump_prob)

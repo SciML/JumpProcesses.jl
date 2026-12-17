@@ -429,7 +429,7 @@ end
 function DiffEqBase.solve!(integrator::SSAIntegrator)
     end_time = integrator.sol.prob.tspan[2]
     while should_continue_solve(integrator) # It stops before adding a tstop over
-        ssa_step!(integrator, true)
+        ssa_step!(integrator, Val(true))
     end
 
     # if the user terminated the solve we shouldn't advance in time any more, whatever retcode
@@ -462,26 +462,35 @@ function DiffEqBase.solve!(integrator::SSAIntegrator)
         end
     end
 
-    finalizing = integrator.opts.finalizing
-    integrator.opts = merge(integrator.opts, (; finalizing = true))
-    try
-        # Save the final state at the end time or where `terminate!` stopped the solve.
-        if integrator.save_end &&
-           (isempty(integrator.sol.t) || integrator.sol.t[end] != integrator.t)
-            save_current_state!(integrator, integrator.t)
+    if integrator.sol.discretes === nothing
+        finalize_ssa!(integrator)
+    else
+        finalizing = integrator.opts.finalizing
+        integrator.opts = merge(integrator.opts, (; finalizing = true))
+        try
+            finalize_ssa!(integrator)
+        finally
+            integrator.opts = merge(integrator.opts, (; finalizing))
         end
-
-        DiffEqBase.finalize!(integrator.opts.callback, integrator.u, integrator.t, integrator)
-        if integrator.save_end
-            SciMLBase.save_final_discretes!(integrator, integrator.opts.callback)
-        end
-    finally
-        integrator.opts = merge(integrator.opts, (; finalizing))
     end
 
     if integrator.sol.retcode === ReturnCode.Default
         integrator.sol = SciMLBase.solution_new_retcode(integrator.sol, ReturnCode.Success)
     end
+end
+
+function finalize_ssa!(integrator::SSAIntegrator)
+    # Save the final state at the end time or where `terminate!` stopped the solve.
+    if integrator.save_end &&
+       (isempty(integrator.sol.t) || integrator.sol.t[end] != integrator.t)
+        save_current_state!(integrator, integrator.t)
+    end
+
+    DiffEqBase.finalize!(integrator.opts.callback, integrator.u, integrator.t, integrator)
+    if integrator.save_end
+        SciMLBase.save_final_discretes!(integrator, integrator.opts.callback)
+    end
+    nothing
 end
 
 """
@@ -582,7 +591,7 @@ function SciMLBase.__init(jump_prob::JumpProblem,
     # The problem's jump state is always reused and re-initialized below; callers
     # isolate problems used concurrently (e.g. via `deepcopy` or an `EnsembleProblem`).
     cb = jump_prob.jump_callback.discrete_callbacks[end]
-    opts = (callback = CallbackSet(callback), finalizing = false)
+    opts = (callback = CallbackSet(callback),)
 
     # Defaults match OrdinaryDiffEq: copy `u0` and reuse `p`.
     u0 = (alias_u0 === true) ? prob.u0 : recursivecopy(prob.u0)
@@ -601,6 +610,10 @@ function SciMLBase.__init(jump_prob::JumpProblem,
         calculate_error = false,
         stats = DiffEqBase.Stats(0),
         interp = SciMLBase.ConstantInterpolation(t, u))
+    # Keep the integrator layout unchanged for problems without discrete parameters.
+    if sol.discretes !== nothing
+        opts = merge(opts, (; finalizing = false))
+    end
 
     _saveat = (saveat isa Number) ? (prob.tspan[1]:saveat:prob.tspan[2]) : saveat
     if _saveat !== nothing && !isempty(_saveat) && _saveat[1] == prob.tspan[1]
@@ -713,9 +726,9 @@ end
 end
 
 # A caller stepping manually can terminate before the next step.
-DiffEqBase.step!(integrator::SSAIntegrator) = ssa_step!(integrator, false)
+DiffEqBase.step!(integrator::SSAIntegrator) = ssa_step!(integrator, Val(false))
 
-function ssa_step!(integrator::SSAIntegrator, in_solve)
+function ssa_step!(integrator::SSAIntegrator, ::Val{in_solve}) where {in_solve}
     store_uprev!(integrator)
     integrator.tprev = integrator.t
     next_jump_time = integrator.tstop > integrator.t ? integrator.tstop :

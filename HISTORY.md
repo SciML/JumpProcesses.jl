@@ -1,6 +1,14 @@
 # Breaking updates and feature summaries across releases
 
+## Unreleased
+
+  - `SSAStepper` now calls `JumpProcesses.save_discrete_state!(sys, integrator, i, phase)`
+    when it appends a state to a solution with discrete parameter history. Symbolic
+    providers can record the parameter values at each saved index, even when a
+    callback saves several states at the same time and then changes a parameter.
+
 ## 10.2.0
+
   - New `isolated_copy(jprob)` returns a `JumpProblem` with its own jump state, for
     concurrent solves and for integrators that are alive at the same time. It copies only
     the jump aggregator's working data and rebuilds the jump callbacks around it, sharing
@@ -61,6 +69,7 @@
     `FullSpecialize` (see the FAQ).
 
 ## 10.1.1
+
   - `RSSA` and `RSSACR` no longer hang when every rate is zero but some of their bounds on
     the rates are not, as with `2A → ∅` and one `A` left: their rejection loop never
     accepted a candidate, whatever the end time. After a long run of rejections they now

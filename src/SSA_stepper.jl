@@ -355,6 +355,9 @@ With a discrete parameter collection, [`SSAStepper`](@ref) calls this hook immed
 after appending a state at solution index `i`, including repeated forced saves.
 The initial solution buffer is constructed separately. Use `integrator.sol.t[i]`
 for the saved time, which can differ from the current integrator time at `saveat`.
+The integrator holds live parameters that may change before the next save.
+Copy any values you retain. Do not modify the integrator or trigger additional
+saves from this hook.
 
 The `phase` tells the provider which saves can be followed by finalization at
 the same time:
@@ -371,14 +374,14 @@ save_discrete_state!(sys, integrator, i, phase) = nothing
 
 # Save a snapshot of the current state, matching OrdinaryDiffEq's save semantics
 # (`copyat_or_push!` stores a `recursivecopy` of the live state).
-@inline function save_current_state!(integrator::SSAIntegrator, t, in_solve = false)
+@inline function save_current_state!(integrator::SSAIntegrator, t, check_advance = false)
     push!(integrator.sol.t, t)
     copyat_or_push!(integrator.sol.u, length(integrator.sol.u) + 1, integrator.u)
     sol = integrator.sol
     if sol.discretes !== nothing
         phase = if integrator.opts.finalizing
             :finalize
-        elseif in_solve && integrator.keep_stepping &&
+        elseif check_advance && integrator.keep_stepping &&
                (integrator.tstops_idx > length(integrator.tstops) ||
                 integrator.tstops[integrator.tstops_idx] > t)
             # A user stop may coincide with a jump or another user stop.
@@ -429,7 +432,8 @@ end
 function DiffEqBase.solve!(integrator::SSAIntegrator)
     end_time = integrator.sol.prob.tspan[2]
     while should_continue_solve(integrator) # It stops before adding a tstop over
-        ssa_step!(integrator, Val(true))
+        # Without discrete history, solve! and step! share one specialization.
+        ssa_step!(integrator, Val(integrator.sol.discretes !== nothing))
     end
 
     # if the user terminated the solve we shouldn't advance in time any more, whatever retcode
@@ -728,7 +732,7 @@ end
 # A caller stepping manually can terminate before the next step.
 DiffEqBase.step!(integrator::SSAIntegrator) = ssa_step!(integrator, Val(false))
 
-function ssa_step!(integrator::SSAIntegrator, ::Val{in_solve}) where {in_solve}
+function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check_advance}
     store_uprev!(integrator)
     integrator.tprev = integrator.t
     next_jump_time = integrator.tstop > integrator.t ? integrator.tstop :
@@ -778,7 +782,7 @@ function ssa_step!(integrator::SSAIntegrator, ::Val{in_solve}) where {in_solve}
     end
 
     if !saved_in_cb && jump_modified_u && integrator.save_everystep
-        save_current_state!(integrator, integrator.t, in_solve)
+        save_current_state!(integrator, integrator.t, check_advance)
     end
 
     nothing

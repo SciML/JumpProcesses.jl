@@ -72,7 +72,7 @@ end
             (3, 0.375, 2.0, :save)]
     end
 
-    @testset "Termination at a repeated stop" for second_stop in (0.125, 0.25)
+    @testset "Termination on the second visit" for stops in (:repeated, :distinct, :jump)
         sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], true)
         visits = Ref(0)
         function stop!(integ)
@@ -81,14 +81,28 @@ end
         end
         cb = DiscreteCallback((u, t, i) -> (visits[] += 1) == 2, stop!;
             save_positions = (true, false))
-        integ = init(recorder_problem(sys; save_steps = true), SSAStepper();
-            callback = cb, tstops = [0.125, second_stop], save_start = false, rng = StableRNG(123))
+        if stops === :jump
+            jump = ConstantRateJump((u, p, t) -> 1000.0, i -> (i.u[1] += 1))
+            integ = init(recorder_problem(sys; save_steps = true, jump), SSAStepper();
+                callback = cb, save_start = false, rng = StableRNG(123))
+            first_time = second_time = integ.tstop
+            @test 0.0 < first_time < 0.5
+            SciMLBase.add_tstop!(integ, first_time)
+        else
+            first_time = 0.125
+            second_time = stops === :repeated ? first_time : 0.25
+            integ = init(recorder_problem(sys; save_steps = true), SSAStepper();
+                callback = cb, tstops = [first_time, second_time], save_start = false,
+                rng = StableRNG(123))
+        end
         solve!(integ)
         @test integ.sol.retcode == SciMLBase.ReturnCode.Terminated
-        @test integ.sol.t == [0.125, second_stop]
+        @test visits[] == 2
+        @test integ.sol.t == [first_time, second_time]
+        @test integ.sol.u == (stops === :jump ? [[2], [2]] : [[1], [1]])
         @test integ.p[1] == 4.0
-        first_phase = second_stop == 0.125 ? :save : :advance
-        @test sys.slots == [(1, 0.125, 2.0, first_phase), (2, second_stop, 2.0, :save)]
+        first_phase = stops === :distinct ? :advance : :save
+        @test sys.slots == [(1, first_time, 2.0, first_phase), (2, second_time, 2.0, :save)]
     end
 
     @testset "A jump terminates before its automatic save" begin

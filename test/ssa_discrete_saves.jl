@@ -4,7 +4,7 @@ import SciMLBase
 import SymbolicIndexingInterface as SII
 
 struct SaveRecorder
-    slots::Vector{Tuple{Int, Float64, Float64, Bool}}
+    slots::Vector{Tuple{Int, Float64, Float64, Symbol}}
     enabled::Bool
 end
 
@@ -13,23 +13,23 @@ function SciMLBase.create_parameter_timeseries_collection(sys::SaveRecorder, ps,
     return sys.enabled ? SII.ParameterTimeseriesCollection((), copy(ps)) : nothing
 end
 
-function JumpProcesses.save_discrete_state!(sys::SaveRecorder, integ, i, finalizing)
+function JumpProcesses.save_discrete_state!(sys::SaveRecorder, integ, i, phase)
     @test i == lastindex(integ.sol.u) == lastindex(integ.sol.t)
-    push!(sys.slots, (i, integ.sol.t[i], integ.p[1], finalizing))
+    push!(sys.slots, (i, integ.sol.t[i], integ.p[1], phase))
     return nothing
 end
 
-function recorder_problem(sys)
+function recorder_problem(sys; save_steps = false,
+        jump = ConstantRateJump((u, p, t) -> 0.0, identity))
     f = DiscreteFunction((du, u, p, t) -> nothing; sys)
     prob = DiscreteProblem(f, [1], (0.0, 0.5), [2.0])
-    jump = ConstantRateJump((u, p, t) -> 0.0, identity)
-    return JumpProblem(prob, Direct(), jump; save_positions = (false, false))
+    return JumpProblem(prob, Direct(), jump; save_positions = (false, save_steps))
 end
 
 @testset "SSAStepper discrete state saves" begin
     @testset "Saved values" for enabled in (false, true), save_end in (false, true),
         save_start in (false, true)
-        sys = SaveRecorder(Tuple{Int, Float64, Float64, Bool}[], enabled)
+        sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], enabled)
         function finish(c, u, t, integ)
             alias = integ.p
             for value in (4.0, 6.0)
@@ -53,13 +53,42 @@ end
         save_start && pushfirst!(times, 0.0)
         @test integ.sol.t == times
         values = save_end ? [2.0, 2.0, 2.0, 4.0, 6.0] : [2.0, 2.0, 4.0, 6.0]
-        expected = [(i + save_start, times[i + save_start], v, i > 2)
+        expected = [(i + save_start, times[i + save_start], v, i > 2 ? :finalize : :save)
                     for (i, v) in enumerate(values)]
         @test sys.slots == (enabled ? expected : [])
     end
 
+    @testset "Only a continuing solve can skip endpoint tracking" begin
+        sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], true)
+        cb = DiscreteCallback((u, t, i) -> t == 0.375, i -> SciMLBase.terminate!(i);
+            save_positions = (true, false))
+        integ = init(recorder_problem(sys; save_steps = true), SSAStepper();
+            callback = cb, tstops = [0.125, 0.25, 0.375], save_start = false, rng = StableRNG(123))
+        step!(integ)
+        solve!(integ)
+        @test integ.sol.retcode == SciMLBase.ReturnCode.Terminated
+        @test integ.sol.t == [0.125, 0.25, 0.375]
+        @test sys.slots == [(1, 0.125, 2.0, :save), (2, 0.25, 2.0, :advance),
+            (3, 0.375, 2.0, :save)]
+    end
+
+    @testset "A jump terminates before its automatic save" begin
+        sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], true)
+        function increment!(integ)
+            integ.u[1] += 1
+            integ.u[1] == 3 && SciMLBase.terminate!(integ)
+            return nothing
+        end
+        jump = ConstantRateJump((u, p, t) -> 1000.0, increment!)
+        sol = solve(recorder_problem(sys; save_steps = true, jump), SSAStepper();
+            save_start = false, rng = StableRNG(123))
+        @test sol.retcode == SciMLBase.ReturnCode.Terminated
+        @test sol.u == [[2], [3]]
+        @test last.(sys.slots) == [:advance, :save]
+    end
+
     @testset "Leaving finalization on error" begin
-        sys = SaveRecorder(Tuple{Int, Float64, Float64, Bool}[], true)
+        sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], true)
         function fail(c, u, t, integ)
             savevalues!(integ, true)
             error("failed finalizer")
@@ -69,6 +98,6 @@ end
             save_start = false, save_end = false, rng = StableRNG(123))
         @test_throws ErrorException solve!(integ)
         savevalues!(integ, true)
-        @test sys.slots == [(1, 0.5, 2.0, true), (2, 0.5, 2.0, false)]
+        @test sys.slots == [(1, 0.5, 2.0, :finalize), (2, 0.5, 2.0, :save)]
     end
 end

@@ -346,7 +346,7 @@ function SciMLBase.get_tmp_cache(integrator::SSAIntegrator)
 end
 
 """
-    JumpProcesses.save_discrete_state!(sys, integrator, i, finalizing)
+    JumpProcesses.save_discrete_state!(sys, integrator, i, phase)
 
 Record metadata for the discrete parameter history of a symbolic system `sys`.
 Extend this method for the system's symbolic index provider. The default does nothing.
@@ -355,20 +355,29 @@ With a discrete parameter collection, [`SSAStepper`](@ref) calls this hook immed
 after appending a state at solution index `i`, including repeated forced saves.
 The initial solution buffer is constructed separately. Use `integrator.sol.t[i]`
 for the saved time, which can differ from the current integrator time at `saveat`.
-The flag `finalizing` is true for the automatic endpoint save and for saves made
-by finalizers. The automatic endpoint precedes callback finalization.
+
+The `phase` tells the provider which saves can be followed by finalization at
+the same time:
+
+  - `:finalize` for the automatic endpoint and saves made by finalizers.
+    The automatic endpoint precedes callback finalization.
+  - `:advance` for a regular post-step save within `solve!` that will advance
+    before finalizing. Providers that only track endpoints can skip this save.
+  - `:save` otherwise, including callback saves, `saveat` and manual stepping.
+    A callback can save before it calls `terminate!`.
 """
-save_discrete_state!(sys, integrator, i, finalizing) = nothing
+save_discrete_state!(sys, integrator, i, phase) = nothing
 
 # Save a snapshot of the current state, matching OrdinaryDiffEq's save semantics
 # (`copyat_or_push!` stores a `recursivecopy` of the live state).
-@inline function save_current_state!(integrator::SSAIntegrator, t)
+@inline function save_current_state!(integrator::SSAIntegrator, t, advancing = false)
     push!(integrator.sol.t, t)
     copyat_or_push!(integrator.sol.u, length(integrator.sol.u) + 1, integrator.u)
     sol = integrator.sol
     if sol.discretes !== nothing
+        phase = integrator.opts.finalizing ? :finalize : (advancing ? :advance : :save)
         save_discrete_state!(SciMLBase.get_root_indp(sol.prob), integrator,
-            lastindex(sol.t), integrator.opts.finalizing)
+            lastindex(sol.t), phase)
     end
     nothing
 end
@@ -410,7 +419,7 @@ end
 function DiffEqBase.solve!(integrator::SSAIntegrator)
     end_time = integrator.sol.prob.tspan[2]
     while should_continue_solve(integrator) # It stops before adding a tstop over
-        step!(integrator)
+        ssa_step!(integrator, true)
     end
 
     # if the user terminated the solve we shouldn't advance in time any more, whatever retcode
@@ -693,7 +702,10 @@ end
     nothing
 end
 
-function DiffEqBase.step!(integrator::SSAIntegrator)
+# A caller stepping manually can terminate before the next step.
+DiffEqBase.step!(integrator::SSAIntegrator) = ssa_step!(integrator, false)
+
+function ssa_step!(integrator::SSAIntegrator, in_solve)
     store_uprev!(integrator)
     integrator.tprev = integrator.t
     next_jump_time = integrator.tstop > integrator.t ? integrator.tstop :
@@ -742,7 +754,9 @@ function DiffEqBase.step!(integrator::SSAIntegrator)
         saved_in_cb = false
     end
 
-    !saved_in_cb && jump_modified_u && savevalues!(integrator)
+    if !saved_in_cb && jump_modified_u && integrator.save_everystep
+        save_current_state!(integrator, integrator.t, in_solve && integrator.keep_stepping)
+    end
 
     nothing
 end

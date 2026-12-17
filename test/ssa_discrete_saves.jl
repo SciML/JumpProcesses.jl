@@ -72,6 +72,25 @@ end
             (3, 0.375, 2.0, :save)]
     end
 
+    @testset "Termination at a repeated stop" for second_stop in (0.125, 0.25)
+        sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], true)
+        visits = Ref(0)
+        function stop!(integ)
+            integ.p[1] = 4.0
+            SciMLBase.terminate!(integ)
+        end
+        cb = DiscreteCallback((u, t, i) -> (visits[] += 1) == 2, stop!;
+            save_positions = (true, false))
+        integ = init(recorder_problem(sys; save_steps = true), SSAStepper();
+            callback = cb, tstops = [0.125, second_stop], save_start = false, rng = StableRNG(123))
+        solve!(integ)
+        @test integ.sol.retcode == SciMLBase.ReturnCode.Terminated
+        @test integ.sol.t == [0.125, second_stop]
+        @test integ.p[1] == 4.0
+        first_phase = second_stop == 0.125 ? :save : :advance
+        @test sys.slots == [(1, 0.125, 2.0, first_phase), (2, second_stop, 2.0, :save)]
+    end
+
     @testset "A jump terminates before its automatic save" begin
         sys = SaveRecorder(Tuple{Int, Float64, Float64, Symbol}[], true)
         function increment!(integ)

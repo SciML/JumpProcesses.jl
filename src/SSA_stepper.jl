@@ -363,19 +363,29 @@ the same time:
     The automatic endpoint precedes callback finalization.
   - `:advance` for a regular post-step save within `solve!` that will advance
     before finalizing. Providers that only track endpoints can skip this save.
-  - `:save` otherwise, including callback saves, `saveat` and manual stepping.
-    A callback can save before it calls `terminate!`.
+  - `:save` otherwise, including callback saves, `saveat`, manual stepping and
+    saves with a user stop still pending at the current time. A callback can
+    terminate the solve on the next visit to that same time.
 """
 save_discrete_state!(sys, integrator, i, phase) = nothing
 
 # Save a snapshot of the current state, matching OrdinaryDiffEq's save semantics
 # (`copyat_or_push!` stores a `recursivecopy` of the live state).
-@inline function save_current_state!(integrator::SSAIntegrator, t, advancing = false)
+@inline function save_current_state!(integrator::SSAIntegrator, t, in_solve = false)
     push!(integrator.sol.t, t)
     copyat_or_push!(integrator.sol.u, length(integrator.sol.u) + 1, integrator.u)
     sol = integrator.sol
     if sol.discretes !== nothing
-        phase = integrator.opts.finalizing ? :finalize : (advancing ? :advance : :save)
+        phase = if integrator.opts.finalizing
+            :finalize
+        elseif in_solve && integrator.keep_stepping &&
+               (integrator.tstops_idx > length(integrator.tstops) ||
+                integrator.tstops[integrator.tstops_idx] > t)
+            # A user stop may coincide with a jump or another user stop.
+            :advance
+        else
+            :save
+        end
         save_discrete_state!(SciMLBase.get_root_indp(sol.prob), integrator,
             lastindex(sol.t), phase)
     end
@@ -755,7 +765,7 @@ function ssa_step!(integrator::SSAIntegrator, in_solve)
     end
 
     if !saved_in_cb && jump_modified_u && integrator.save_everystep
-        save_current_state!(integrator, integrator.t, in_solve && integrator.keep_stepping)
+        save_current_state!(integrator, integrator.t, in_solve)
     end
 
     nothing

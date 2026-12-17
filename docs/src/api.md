@@ -12,6 +12,7 @@ JumpProblem
 JumpDependencies
 PureLeaping
 SSAStepper
+JumpProcesses.save_discrete_state!
 SplitCoupledJumpProblem
 reset_aggregated_jumps!
 remake(::JumpProblem)

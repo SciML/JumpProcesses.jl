@@ -345,11 +345,31 @@ function SciMLBase.get_tmp_cache(integrator::SSAIntegrator)
     return cache === nothing ? nothing : (cache,)
 end
 
+"""
+    JumpProcesses.save_discrete_state!(sys, integrator, i, finalizing)
+
+Record metadata for the discrete parameter history of a symbolic system `sys`.
+Extend this method for the system's symbolic index provider. The default does nothing.
+
+With a discrete parameter collection, [`SSAStepper`](@ref) calls this hook immediately
+after appending a state at solution index `i`, including repeated forced saves.
+The initial solution buffer is constructed separately. Use `integrator.sol.t[i]`
+for the saved time, which can differ from the current integrator time at `saveat`.
+The flag `finalizing` is true for the automatic endpoint save and for saves made
+by finalizers. The automatic endpoint precedes callback finalization.
+"""
+save_discrete_state!(sys, integrator, i, finalizing) = nothing
+
 # Save a snapshot of the current state, matching OrdinaryDiffEq's save semantics
 # (`copyat_or_push!` stores a `recursivecopy` of the live state).
 @inline function save_current_state!(integrator::SSAIntegrator, t)
     push!(integrator.sol.t, t)
     copyat_or_push!(integrator.sol.u, length(integrator.sol.u) + 1, integrator.u)
+    sol = integrator.sol
+    if sol.discretes !== nothing
+        save_discrete_state!(SciMLBase.get_root_indp(sol.prob), integrator,
+            lastindex(sol.t), integrator.opts.finalizing)
+    end
     nothing
 end
 
@@ -423,15 +443,21 @@ function DiffEqBase.solve!(integrator::SSAIntegrator)
         end
     end
 
-    # save the final state, at the end time or where `terminate!` stopped the solve
-    if integrator.save_end &&
-       (isempty(integrator.sol.t) || integrator.sol.t[end] != integrator.t)
-        save_current_state!(integrator, integrator.t)
-    end
+    finalizing = integrator.opts.finalizing
+    integrator.opts = merge(integrator.opts, (; finalizing = true))
+    try
+        # Save the final state at the end time or where `terminate!` stopped the solve.
+        if integrator.save_end &&
+           (isempty(integrator.sol.t) || integrator.sol.t[end] != integrator.t)
+            save_current_state!(integrator, integrator.t)
+        end
 
-    DiffEqBase.finalize!(integrator.opts.callback, integrator.u, integrator.t, integrator)
-    if integrator.save_end
-        SciMLBase.save_final_discretes!(integrator, integrator.opts.callback)
+        DiffEqBase.finalize!(integrator.opts.callback, integrator.u, integrator.t, integrator)
+        if integrator.save_end
+            SciMLBase.save_final_discretes!(integrator, integrator.opts.callback)
+        end
+    finally
+        integrator.opts = merge(integrator.opts, (; finalizing))
     end
 
     if integrator.sol.retcode === ReturnCode.Default
@@ -537,7 +563,7 @@ function SciMLBase.__init(jump_prob::JumpProblem,
     # The problem's jump state is always reused and re-initialized below; callers
     # isolate problems used concurrently (e.g. via `deepcopy` or an `EnsembleProblem`).
     cb = jump_prob.jump_callback.discrete_callbacks[end]
-    opts = (callback = CallbackSet(callback),)
+    opts = (callback = CallbackSet(callback), finalizing = false)
 
     # Defaults match OrdinaryDiffEq: copy `u0` and reuse `p`.
     u0 = (alias_u0 === true) ? prob.u0 : recursivecopy(prob.u0)

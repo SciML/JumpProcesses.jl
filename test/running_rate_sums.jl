@@ -80,9 +80,7 @@ end
 
 # Four fast species die out within about 1e-8, then B decays slowly, so
 # B(t) ~ Binomial(10, exp(-t / 1000)). Rounding errors from the fast species' large rates used
-# to build up in the running sums and stay there, so B decayed too slowly. RDirect is left
-# out: it rejects candidates against the largest rate seen until it updates its maximum, which
-# takes very long after such a drop.
+# to build up in the running sums and stay there, so B decayed too slowly.
 @testset "Accurate rate sums after a population crash" begin
     maj = MassActionJump([fill(1e9, 4); 1e-3], [[i => 1] for i in 1:5],
         [[i => -1] for i in 1:5])
@@ -90,7 +88,7 @@ end
     dprob = DiscreteProblem([fill(2000, 4); 10], (0.0, 2000.0))
     p = exp.(-ts ./ 1000)
     N = 4000
-    for agg in (SortingDirect(), DirectCR(), RSSA(), RSSACR())
+    for agg in RUNNING_SUM_AGGREGATORS
         jprob = JumpProblem(dprob, agg, maj; save_positions = (false, false))
         means = zeros(length(ts))
         for seed in 1:N
@@ -141,4 +139,33 @@ end
     @test pt.gsum == sum(pt.gsums)
     @test all(pt.gsums[gid] == sum(priorities[group.pids[1:(group.numpids)]]; init = 0.0)
     for (gid, group) in enumerate(pt.groups))
+end
+
+# When the jump with the largest rate dropped to a much smaller rate, RDirect kept sampling
+# against the old maximum until the next jump, so each jump took about
+# `num_rxs * max_rate / sum_rate` candidate draws (issue #697). Here B's rate goes from 1e6
+# back to 0 after each A.
+@testset "RDirect lowers a stale maximum rate while sampling" begin
+    rateA(u, p, t) = 1.0
+    affectA!(integrator) = (integrator.u[1] += 1; nothing)
+    rateB(u, p, t) = p * u[1]
+    affectB!(integrator) = (integrator.u[1] -= 1; integrator.u[2] += 1; nothing)
+    jumps = (ConstantRateJump(rateA, affectA!), ConstantRateJump(rateB, affectB!))
+    dprob = DiscreteProblem([0, 0], (0.0, 10.0), 1e6)
+    jprob = JumpProblem(dprob, RDirect(), jumps...;
+        dependencies = JumpDependencies(; dep_graph = [[1, 2], [2]]),
+        save_positions = (false, false))
+    a = jprob.discrete_jump_aggregation
+    max_counter = Ref(0)
+    function record!(integrator)
+        max_counter[] = max(max_counter[], a.counter)
+        derivative_discontinuity!(integrator, false)
+    end
+    cb = DiscreteCallback((u, t, integrator) -> true, record!;
+        save_positions = (false, false))
+    for seed in 1:5
+        sol = solve(jprob, SSAStepper(); rng = StableRNG(seed), callback = cb)
+        @test sol.u[end][1] == 0 && sol.u[end][2] > 0
+    end
+    @test max_counter[] < 1000
 end

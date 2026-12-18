@@ -41,6 +41,12 @@ function ssa_smoke_problem(aggregator, representation)
 
     rate_ab(u, p, t) = p[1] * u[1]
     rate_b_to_a(u, p, t) = p[2] * u[2]
+    if representation === :stoichiometric_constant
+        return JumpProblem(prob, aggregator,
+            ConstantRateJump(rate_ab; net_stoch = net_stoch[1], ratedeps = [1]),
+            ConstantRateJump(rate_b_to_a; net_stoch = net_stoch[2], ratedeps = [2]))
+    end
+
     function affect_ab!(integrator)
         integrator.u[1] -= 1
         integrator.u[2] += 1
@@ -62,9 +68,15 @@ end
 
 @testset "Nonspatial SSA aggregator smoke" begin
     @testset "$(typeof(aggregator)): $representation" for aggregator in JumpProcesses.JUMP_AGGREGATORS,
-        representation in (:parameterized_massaction, :constant)
+        representation in (:parameterized_massaction, :constant, :stoichiometric_constant)
 
         check_ssa_smoke_problem(ssa_smoke_problem(aggregator, representation))
+    end
+
+    @testset "$(typeof(aggregator)): net_stoch matches the equivalent affect!" for aggregator in JumpProcesses.JUMP_AGGREGATORS
+        seeded(representation) = solve(ssa_smoke_problem(aggregator, representation),
+            SSAStepper(); seed = 12345)
+        @test seeded(:stoichiometric_constant).u == seeded(:constant).u
     end
 
     @testset "$(typeof(aggregator)): fixed mass action" for aggregator in (RSSA(), RSSACR())

@@ -24,6 +24,12 @@ coupled_prob = SplitCoupledJumpProblem(
 @time solve(jump_prob, FunctionMap(); rng)
 @test [s[1] - s[2] for s in sol.u] == zeros(length(sol.t)) # coupling two copies of the same process should give zero
 
+stoch_jump = ConstantRateJump((u, p, t) -> 1.0 * u[1]; net_stoch = [1 => -1])
+stoch_coupled_prob = SplitCoupledJumpProblem(JumpProblem(prob, Direct(), stoch_jump),
+    JumpProblem(prob_control, Direct(), stoch_jump), Direct(), coupling_map)
+sol = solve(stoch_coupled_prob, FunctionMap(); rng)
+@test [s[1] - s[2] for s in sol.u] == zeros(length(sol.t))
+
 rate = (u, p, t) -> 1.0
 affect! = function (integrator)
     integrator.u[1] = 1.0

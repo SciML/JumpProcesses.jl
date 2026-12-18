@@ -24,6 +24,8 @@ const SCALAR_BIRTH = ConstantRateJump((u, p, t) -> 2.0,
     integrator -> (integrator.u += 1; nothing))
 const SCALAR_DEATH = ConstantRateJump((u, p, t) -> 0.1 * u,
     integrator -> (integrator.u -= 1; nothing))
+const STOICH_BIRTH = ConstantRateJump((u, p, t) -> 2.0; net_stoch = [1 => 1])
+const STOICH_DEATH = ConstantRateJump((u, p, t) -> 0.1 * first(u); net_stoch = [1 => -1])
 
 function vector_jprob(; u0 = [0], tspan = (0.0, 20.0), kwargs...)
     JumpProblem(DiscreteProblem(u0, tspan), Direct(), VECTOR_BIRTH, VECTOR_DEATH; kwargs...)
@@ -73,6 +75,7 @@ end
         integrator -> (integrator.u[1] -= 1; nothing))
     models = (("vector birth–death", [0], (VECTOR_BIRTH, VECTOR_DEATH)),
         ("scalar birth–death", 0, (SCALAR_BIRTH, SCALAR_DEATH)),
+        ("scalar net_stoch birth–death", 0, (STOICH_BIRTH, STOICH_DEATH)),
         ("vector pure death", [5], (death_only,)))
     for (name, u0, jumps) in models, save_positions in ((true, true), (false, false))
 
@@ -200,7 +203,8 @@ end
 end
 
 # Supported state types: vectors and `SVector`s of integers or floats (here with
-# mass-action jumps) and species × sites matrices for the spatial solvers.
+# mass-action jumps, and constant-rate jumps given `net_stoch`) and species × sites
+# matrices for the spatial solvers.
 function birth_death_maj_jprob(u0; tspan = (0.0, 20.0), kwargs...)
     maj = MassActionJump([[0 => 1], [1 => 1]], [[1 => 1], [1 => -1]];
         param_idxs = [1, 2])
@@ -218,6 +222,9 @@ const STATE_CASES = (("Vector{Int}", kw -> birth_death_maj_jprob([10]; kw...)),
     ("Vector{Float64}", kw -> birth_death_maj_jprob([10.0]; kw...)),
     ("SVector{Int}", kw -> birth_death_maj_jprob(SA[10]; kw...)),
     ("SVector{Float64}", kw -> birth_death_maj_jprob(SA[10.0]; kw...)),
+    ("SVector{Int} with net_stoch",
+        kw -> JumpProblem(DiscreteProblem(SA[10], (0.0, 20.0)), Direct(), STOICH_BIRTH,
+            STOICH_DEATH; kw...)),
     ("Matrix{Int} with NSM", kw -> spatial_jprob(NSM(); kw...)),
     ("Matrix{Int} with DirectCRDirect", kw -> spatial_jprob(DirectCRDirect(); kw...)))
 

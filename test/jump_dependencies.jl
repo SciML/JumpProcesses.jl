@@ -277,3 +277,109 @@ end
         dependencies = normal_deps())
     @test same_solution(remake(jprob; u0 = [20, 3]), jprob2; seed = 2)
 end
+
+stoch_crj = ConstantRateJump((u, p, t) -> 0.5 * u[1]; net_stoch = [1 => -1, 2 => 1],
+    ratedeps = [1])
+
+@testset "A ConstantRateJump built from rate, affect! and bounds has no ratedeps" begin
+    @test ConstantRateJump(crj.rate, crj.affect!, nothing).ratedeps === nothing
+end
+
+@testset "ConstantRateJumps given net_stoch must precede those with a custom affect!" begin
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, crj, stoch_crj)
+    @test JumpProblem(prob, Direct(), maj, stoch_crj, crj) isa JumpProblem
+end
+
+@testset "The ratedeps of all ConstantRateJumps must have the same type" begin
+    int16_crj = ConstantRateJump(stoch_crj.rate; net_stoch = [1 => -1, 2 => 1],
+        ratedeps = Int16[1])
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int16_crj)
+end
+
+@testset "The net_stochs of all ConstantRateJumps must have the same type" begin
+    int16_crj = ConstantRateJump(stoch_crj.rate; net_stoch = [
+        1 => Int16(-1), 2 => Int16(1)])
+    @test_throws ArgumentError JumpProblem(prob, Direct(), maj, stoch_crj, int16_crj)
+end
+
+@testset "The net_stoch species indices of ConstantRateJumps must index the state" begin
+    scalar_prob = DiscreteProblem(10, (0.0, 1.0))
+    scalar_birth_crj = ConstantRateJump((u, p, t) -> 1.0; net_stoch = [2 => 1])
+    @test_throws ArgumentError JumpProblem(scalar_prob, Direct(), scalar_birth_crj)
+
+    extended_prob = DiscreteProblem(ExtendedJumpArray([10.0], [-0.5]), (0.0, 1.0))
+    for agg in (Direct(), NRM())
+        accumulator_crj = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [2 => 1],
+            ratedeps = Int[])
+        @test_throws ArgumentError JumpProblem(extended_prob, agg, accumulator_crj)
+
+        species_crj = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [1 => 1],
+            ratedeps = Int[])
+        jprob = JumpProblem(extended_prob, agg, species_crj)
+        sol = solve(jprob, SSAStepper(); rng = StableRNG(1))
+        @test sol.u[end].u[1] > 10
+        @test sol.u[end].jump_u == [-0.5]
+    end
+end
+
+@testset "The species indices of ConstantRateJumps must be non-Bool integers" begin
+    for u0 in (10, [10]), spec in (true, 1.0)
+
+        birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [spec => 1])
+        @test_throws ArgumentError JumpProblem(
+            DiscreteProblem(u0, (0.0, 1.0)), Direct(), birth)
+    end
+end
+
+@testset "The ratedeps of ConstantRateJumps must index the state" begin
+    one_species = DiscreteProblem([10], (0.0, 1.0))
+    for agg in (Direct(), NRM()), ratedeps in ([0], [2], Bool[true])
+
+        birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [1 => 1], ratedeps)
+        @test_throws ArgumentError JumpProblem(one_species, agg, birth)
+    end
+end
+
+@testset "remake rejects a state without the species of a ConstantRateJump" begin
+    birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [2 => 1])
+    jprob = JumpProblem(DiscreteProblem([10, 20], (0.0, 1.0)), Direct(), birth)
+    for u0 in (10, [10], ExtendedJumpArray([10], [-0.5]))
+        @test_throws ArgumentError remake(jprob; u0)
+    end
+    @test_throws ArgumentError remake(jprob; prob = DiscreteProblem([10], (0.0, 1.0)))
+    @test remake(jprob; u0 = [1, 2]).prob.u0 == [1, 2]
+end
+
+@testset "Firing a net_stoch jump on a scalar state checks its species index" begin
+    scalar_birth = ConstantRateJump((u, p, t) -> 5.0; net_stoch = [1 => 1])
+    integrator = init(
+        JumpProblem(DiscreteProblem(10, (0.0, 1.0)), Direct(), scalar_birth), SSAStepper())
+    scalar_birth.affect!(integrator)
+    @test integrator.u == 11
+    @test_throws BoundsError ConstantRateJump(
+        scalar_birth.rate; net_stoch = [2 => 1]).affect!(integrator)
+end
+
+@testset "Dependency maps are generated when every ConstantRateJump has ratedeps and net_stoch" begin
+    jprob = JumpProblem(prob, NRM(), maj, stoch_crj)
+    @test jprob.discrete_jump_aggregation.dependencies.dep_graph == dep_graph()
+
+    deps = JumpProblem(prob, RSSA(), maj, stoch_crj).discrete_jump_aggregation.dependencies
+    @test deps.vartojumps_map == vartojumps_map()
+    @test deps.jumptovars_map == jumptovars_map()
+end
+
+@testset "Dependency maps are generated for a problem without a MassActionJump" begin
+    birth = ConstantRateJump((u, p, t) -> 10.0; net_stoch = [1 => 1], ratedeps = Int[])
+    death = ConstantRateJump((u, p, t) -> u[1]; net_stoch = [1 => -1], ratedeps = [1])
+    jprob = JumpProblem(DiscreteProblem([5], (0.0, 20.0)), NRM(), birth, death)
+    @test jprob.discrete_jump_aggregation.dependencies.dep_graph == [[1, 2], [2]]
+end
+
+@testset "Dependency maps must be supplied if any ConstantRateJump lacks ratedeps or net_stoch" begin
+    no_ratedeps = ConstantRateJump((u, p, t) -> 0.5 * u[1]; net_stoch = [1 => -1, 2 => 1])
+    no_net_stoch = ConstantRateJump(crj.rate, crj.affect!; ratedeps = [1])
+    @test_throws ErrorException JumpProblem(prob, NRM(), maj, no_ratedeps)
+    @test_throws ErrorException JumpProblem(prob, NRM(), maj, no_net_stoch)
+    @test_throws ErrorException JumpProblem(prob, NRM(), maj, stoch_crj, crj)
+end

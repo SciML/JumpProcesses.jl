@@ -30,5 +30,6 @@ jobs:
       - uses: julia-actions/julia-runtest@v1
         with:
           coverage: false
+          force_latest_compatible_version: false
         env:
           GROUP: "CUDA"

@@ -269,8 +269,12 @@ performance characteritistics.
     *bounded* `VariableRateJump` being executed, as the chosen aggregator will then handle
     recalculating the rate bound and interval. *However, if the bound could be violated within
     the time interval due to a change in `u` arising from continuous dynamics such as a
-    coupled ODE, SDE, or a general `VariableRateJump`, bounds should not be given.* This
-    ensures the jump is classified as a general `VariableRateJump` and properly handled. One
+    coupled ODE or SDE, bounds should not be given.* This ensures the jump is classified as a
+    general `VariableRateJump` and properly handled. The same holds for a change in `u` made
+    by a general `VariableRateJump`, unless the `JumpProblem` is told which components the
+    general `VariableRateJump`s change: with `vrjtovars_map` or `vrj_dep_graph` in a
+    [`JumpDependencies`](@ref), the aggregator recalculates the rate bound and interval
+    after each general `VariableRateJump` occurs. One
     can also optionally provide a lower bound function, `lrate(u, p, t)`, via the `lrate`
     keyword argument. This can lead to increased performance. The validity of the lower bound
     should hold under the same conditions and rate interval as `urate`.
@@ -291,7 +295,9 @@ Reemphasizing, the additional user provided functions leveraged by bounded
   - It is ok if these bounds would be violated during the time window due to another
     `ConstantRateJump`, `MassActionJump` or bounded `VariableRateJump` occurring. However,
     they must remain valid if `u` changes for any other reason (for example, due to
-    continuous dynamics like ODEs, SDEs, or general `VariableRateJump`s).
+    continuous dynamics like ODEs or SDEs, or to general `VariableRateJump`s when the
+    `JumpProblem` isn't given `vrjtovars_map` or `vrj_dep_graph` in a
+    [`JumpDependencies`](@ref)).
 
 ## Fields
 

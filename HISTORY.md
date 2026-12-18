@@ -1,5 +1,21 @@
 # Breaking updates and feature summaries across releases
 
+## Unreleased
+  - **FEATURE:** The rates of `MassActionJump`s, `ConstantRateJump`s and bounded
+    `VariableRateJump`s handled by an aggregator may now depend on components that general
+    `VariableRateJump`s change: give `vrjtovars_map` or `vrj_dep_graph` in the
+    `JumpDependencies`, and after each `VariableRateJump` occurs the aggregator updates the
+    rates that depend on the change, with every aggregator and with `VR_FRM`, `VR_Direct`
+    and `VR_DirectFW`. Without these maps nothing changes. `RSSA` and `RSSACR` need
+    `vrjtovars_map`; the aggregators with dependency graphs need `vrj_dep_graph`, or
+    `vrjtovars_map` and `vartojumps_map` (generated when every jump is a `MassActionJump`).
+  - **IMPROVEMENT:** The error for a dependency map that an aggregator needs but wasn't given
+    now names the `JumpDependencies` field that gives it, with the same wording for every
+    aggregator.
+  - **BUGFIX:** `CCNRM` put a jump whose time was exactly the end of its table's time window
+    into a bin past the last one, which threw a `BoundsError` with bounds checking on and
+    wrote out of bounds without it. Such a jump now waits for the next window.
+
 ## 10.2.0
   - New `isolated_copy(jprob)` returns a `JumpProblem` with its own jump state, for
     concurrent solves and for integrators that are alive at the same time. It copies only

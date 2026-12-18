@@ -305,7 +305,11 @@ vrj2 = VariableRateJump(rate1, affect1!)
 
 Since the death rate now depends on a variable, `u[1]`, modified by a general
 `VariableRateJump` (i.e., one that is not bounded), we also need to redefine the
-death jump process as a general `VariableRateJump`
+death jump process as a general `VariableRateJump`. (Alternatively, the death could
+stay a `ConstantRateJump` if the `JumpProblem` is told which components the general
+`VariableRateJump` changes: with `vrjtovars_map = [[1]]` in a
+[`JumpDependencies`](@ref), the aggregator updates the death rate after each birth.
+Here we use a general `VariableRateJump`.)
 
 ```@example tut1
 deathvrj = VariableRateJump(deathrate, deathaffect!)

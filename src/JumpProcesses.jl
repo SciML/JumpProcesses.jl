@@ -174,6 +174,9 @@ export CallbackSet, ContinuousCallback, DiscreteCallback, DiscreteFunction,
 
 include("SSA_stepper.jl")
 export SSAStepper
+@static if VERSION >= v"1.11.0-DEV.469"
+    eval(Expr(:public, :save_discrete_state!))
+end
 
 # leaping: 
 include("simple_regular_solve.jl")

@@ -9,6 +9,7 @@ using Random: Random, randexp
 # Explicit imports from external packages
 using DocStringExtensions: DocStringExtensions, FIELDS, TYPEDEF
 using DataStructures: DataStructures, MutableBinaryMinHeap, sizehint!, top_with_handle
+using EnumX: @enumx
 using PoissonRandom: PoissonRandom, pois_rand
 using PrecompileTools: @compile_workload, @setup_workload
 using ArrayInterface: ArrayInterface
@@ -175,7 +176,7 @@ export CallbackSet, ContinuousCallback, DiscreteCallback, DiscreteFunction,
 include("SSA_stepper.jl")
 export SSAStepper
 @static if VERSION >= v"1.11.0-DEV.469"
-    eval(Expr(:public, :save_discrete_state!))
+    eval(Expr(:public, :SavePhase, :save_discrete_state!))
 end
 
 # leaping: 

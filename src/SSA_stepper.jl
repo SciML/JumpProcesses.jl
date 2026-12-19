@@ -346,6 +346,26 @@ function SciMLBase.get_tmp_cache(integrator::SSAIntegrator)
 end
 
 """
+    JumpProcesses.SavePhase
+
+The phase of a state save in [`SSAStepper`](@ref). The `phase` argument of
+[`JumpProcesses.save_discrete_state!`](@ref) has type `JumpProcesses.SavePhase.T`.
+
+  - `SavePhase.Save` includes callback saves, `saveat`, manual stepping and saves
+    with a user stop still pending at the current time. A callback can terminate
+    the solve on the next visit to that same time.
+  - `SavePhase.Advance` marks a regular post-step save within `solve!` that will
+    advance before finalizing. Providers that only track endpoints can skip it.
+  - `SavePhase.Finalize` marks the automatic endpoint and saves made by finalizers.
+    The automatic endpoint precedes callback finalization.
+"""
+@enumx SavePhase begin
+    Save
+    Advance
+    Finalize
+end
+
+"""
     JumpProcesses.save_discrete_state!(sys, integrator, i, phase)
 
 Record metadata for the discrete parameter history of a symbolic system `sys`.
@@ -359,16 +379,8 @@ The integrator holds live parameters that may change before the next save.
 Copy any values you retain. Do not modify the integrator or trigger additional
 saves from this hook.
 
-The `phase` tells the provider which saves can be followed by finalization at
-the same time:
-
-  - `:finalize` for the automatic endpoint and saves made by finalizers.
-    The automatic endpoint precedes callback finalization.
-  - `:advance` for a regular post-step save within `solve!` that will advance
-    before finalizing. Providers that only track endpoints can skip this save.
-  - `:save` otherwise, including callback saves, `saveat`, manual stepping and
-    saves with a user stop still pending at the current time. A callback can
-    terminate the solve on the next visit to that same time.
+Use [`JumpProcesses.SavePhase`](@ref) to distinguish saves that can be followed
+by finalization at the same time from saves that precede a time advance.
 """
 save_discrete_state!(sys, integrator, i, phase) = nothing
 
@@ -380,14 +392,14 @@ save_discrete_state!(sys, integrator, i, phase) = nothing
     sol = integrator.sol
     if sol.discretes !== nothing
         phase = if integrator.opts.finalizing
-            :finalize
+            SavePhase.Finalize
         elseif check_advance && integrator.keep_stepping &&
                (integrator.tstops_idx > length(integrator.tstops) ||
                 integrator.tstops[integrator.tstops_idx] > t)
             # A user stop may coincide with a jump or another user stop.
-            :advance
+            SavePhase.Advance
         else
-            :save
+            SavePhase.Save
         end
         save_discrete_state!(SciMLBase.get_root_indp(sol.prob), integrator,
             lastindex(sol.t), phase)

@@ -6,6 +6,8 @@
     when it appends a state to a solution with discrete parameter history. Symbolic
     providers can record the parameter values at each saved index, even when a
     callback saves several states at the same time and then changes a parameter.
+    The `JumpProcesses.SavePhase` enum distinguishes ordinary saves, saves before
+    a time advance and saves during finalization.
 
 ## 10.2.0
 

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+  - `SSAStepper` calls `JumpProcesses.save_discrete_start!(sys, integrator)`
+    before initializing jumps and user callbacks when it saves the initial
+    state with discrete parameter history. Symbolic providers can record the
+    actual parameters selected by the solver, including a private copy when
+    `alias_p = false`.
+
+## 10.3.0
+
   - `SSAStepper` now calls `JumpProcesses.save_discrete_state!(sys, integrator, i, phase)`
     when it appends a state to a solution with discrete parameter history. Symbolic
     providers can record the parameter values at each saved index, even when a

@@ -3,6 +3,7 @@ using OrdinaryDiffEqBDF
 using FastBroadcast
 using ForwardDiff
 using RecursiveArrayTools
+using SparseArrays
 using StableRNGs
 
 rng = StableRNG(123)
@@ -191,18 +192,19 @@ let rng = StableRNG(456)
     ldiv!(tridiagonal_factorization, eja_tridiagonal)
     @test vcat(eja_tridiagonal.u, eja_tridiagonal.jump_u) ≈ expected_tridiagonal
 
-    # lmul! with Q from QR
-    eja2 = ExtendedJumpArray(copy(u), copy(jump_u))
-    Q = qr(rand(rng, 5, 5)).Q
-    expected_q = Q * flat
-    lmul!(Q, eja2)
-    @test vcat(eja2.u, eja2.jump_u) ≈ expected_q
-
-    # lmul! with AdjointQ from QR (the actual CI failure case)
-    eja3 = ExtendedJumpArray(copy(u), copy(jump_u))
-    expected_qt = Q' * flat
-    lmul!(Q', eja3)
-    @test vcat(eja3.u, eja3.jump_u) ≈ expected_qt
+    @testset "Orthogonal factors on an extended state" begin
+        for T in (Float64, ComplexF64)
+            M = rand(rng, T, 5, 5)
+            for Q in (qr(M).Q, qr(sparse(M)).Q, lq(M).Q, hessenberg(M).Q,
+                hessenberg(Hermitian(M)).Q)
+                for A in (Q, Q')
+                    b = ExtendedJumpArray(T.(u), T.(jump_u))
+                    @test lmul!(A, b) === b
+                    @test vcat(b.u, b.jump_u) ≈ A * T.(flat)
+                end
+            end
+        end
+    end
 end
 
 # Integration test: stiff solver with QRFactorization and ExtendedJumpArray

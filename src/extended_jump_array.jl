@@ -220,7 +220,8 @@ end
 # Sparse QR still needs our AbstractQ fallback. Get the dense Q families
 # from public factorizations, varying both scalar type and symmetry.
 @static if something(pkgversion(LinearAlgebra), VERSION) >= v"1.14-"
-    let a = zeros(1, 1), b = zeros(ComplexF32, 1, 1)
+    # Order two keeps the Hessenberg reflector buffers nonempty on all backends.
+    let a = zeros(2, 2), b = zeros(ComplexF32, 2, 2)
         for (factor, other) in ((LinearAlgebra.qr, b), (LinearAlgebra.lq, b),
             (LinearAlgebra.hessenberg, LinearAlgebra.Hermitian(b)))
             Q = typejoin(typeof(factor(a).Q), typeof(factor(other).Q))

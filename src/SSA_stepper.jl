@@ -366,6 +366,22 @@ The phase of a state save in [`SSAStepper`](@ref). The `phase` argument of
 end
 
 """
+    JumpProcesses.save_discrete_start!(sys, integrator)
+
+Record the parameters of the initial state saved by [`SSAStepper`](@ref). Extend this
+method for the system's symbolic index provider. The default does nothing.
+
+With `save_start = true` and a discrete parameter collection, the solver calls
+this hook once before initializing jumps and user callbacks. The initial state
+and time are in `integrator.sol.u[1]` and `integrator.sol.t[1]`. Read the selected
+parameters from `integrator.p`. They may have been copied from the problem.
+Copy any values you retain. Do not modify the integrator or trigger saves here.
+
+Subsequent saves use [`JumpProcesses.save_discrete_state!`](@ref).
+"""
+save_discrete_start!(sys, integrator) = nothing
+
+"""
     JumpProcesses.save_discrete_state!(sys, integrator, i, phase)
 
 Record metadata for the discrete parameter history of a symbolic system `sys`.
@@ -373,7 +389,8 @@ Extend this method for the system's symbolic index provider. The default does no
 
 With a discrete parameter collection, [`SSAStepper`](@ref) calls this hook immediately
 after appending a state at solution index `i`, including repeated forced saves.
-The initial solution buffer is constructed separately. Use `integrator.sol.t[i]`
+The initial solution buffer has a separate [`JumpProcesses.save_discrete_start!`](@ref)
+hook. Use `integrator.sol.t[i]`
 for the saved time, which can differ from the current integrator time at `saveat`.
 The integrator holds live parameters that may change before the next save.
 Copy any values you retain. Do not modify the integrator or trigger additional
@@ -674,6 +691,9 @@ function SciMLBase.__init(jump_prob::JumpProblem,
         p, sol, 1, prob.tspan[1], cb, _saveat, save_everystep,
         save_end, cur_saveat, opts, _tstops, 1, false, true, _alias_tstops,
         copied_tstops, _rng, tmp_cache)
+    if save_start && sol.discretes !== nothing
+        save_discrete_start!(SciMLBase.get_root_indp(sol.prob), integrator)
+    end
     cb.initialize(cb, integrator.u, prob.tspan[1], integrator)
     DiffEqBase.initialize!(opts.callback, integrator.u, prob.tspan[1], integrator)
     if save_start

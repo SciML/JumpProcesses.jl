@@ -216,6 +216,29 @@ function LinearAlgebra.lmul!(A::LinearAlgebra.AdjointQ{<:Any, <:LinearAlgebra.QR
     _eja_flat_apply_and_scatter!(LinearAlgebra.lmul!, A, b)
 end
 
+# LinearAlgebra 1.14 specializes on each dense Q and accepts any vector.
+# Sparse QR still needs our AbstractQ fallback. Get the dense Q families
+# from public factorizations, varying both scalar type and symmetry.
+@static if something(pkgversion(LinearAlgebra), VERSION) >= v"1.14-"
+    # Order two keeps the Hessenberg reflector buffers nonempty on all backends.
+    let a = zeros(2, 2), b = zeros(ComplexF32, 2, 2)
+        for (factor, other) in ((LinearAlgebra.qr, b), (LinearAlgebra.lq, b),
+            (LinearAlgebra.hessenberg, LinearAlgebra.Hermitian(b)))
+            Q = typejoin(typeof(factor(a).Q), typeof(factor(other).Q))
+            @assert Q <: LinearAlgebra.AbstractQ && !isabstracttype(Q)
+            @eval begin
+                function LinearAlgebra.lmul!(A::$Q, x::ExtendedJumpArray)
+                    _eja_flat_apply_and_scatter!(LinearAlgebra.lmul!, A, x)
+                end
+                function LinearAlgebra.lmul!(A::LinearAlgebra.AdjointQ{<:Any, <:$Q},
+                        x::ExtendedJumpArray)
+                    _eja_flat_apply_and_scatter!(LinearAlgebra.lmul!, A, x)
+                end
+            end
+        end
+    end
+end
+
 function recursivecopy!(dest::T, src::T) where {T <: ExtendedJumpArray}
     recursivecopy!(dest.u, src.u)
     recursivecopy!(dest.jump_u, src.jump_u)

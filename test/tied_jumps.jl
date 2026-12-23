@@ -13,8 +13,7 @@ zero_drift!(du, u, p, t) = (fill!(du, 0); nothing)
 # X = 1, and B, X → Y at rate 1e6 X, then fires within about 1e-6, which rounds to A's time
 # for t ≥ 1e12. B's stop used to be at the current time, which the integrator never reaches,
 # so no jump fired after the first A. 1e6 + 1 is exact, so a total rate updated
-# incrementally keeps A's rate. A larger rate for B would also make `RDirect` slow, since it
-# rejects candidates against the largest rate seen until it updates its maximum.
+# incrementally keeps A's rate.
 @testset "Jumps tied with the current time, all aggregators" begin
     rateA(u, p, t) = 1.0
     affectA!(integrator) = (integrator.u[1] += 1; nothing)

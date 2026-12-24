@@ -9,7 +9,7 @@
 
 <!-- [![Join the chat at https://julialang.zulipchat.com #sciml-bridged](https://img.shields.io/static/v1?label=Zulip&message=chat&color=9558b2&labelColor=389826)](https://julialang.zulipchat.com/#narrow/stream/279055-sciml-bridged) -->
 
-[![Build Status](https://github.com/SciML/JumpProcesses.jl/workflows/CI/badge.svg)](https://github.com/SciML/JumpProcesses.jl/actions?query=workflow%3ACI)
+[![Build Status](https://github.com/SciML/JumpProcesses.jl/actions/workflows/Tests.yml/badge.svg)](https://github.com/SciML/JumpProcesses.jl/actions/workflows/Tests.yml)
 [![ColPrac: Contributor's Guide on Collaborative Practices for Community Packages](https://img.shields.io/badge/ColPrac-Contributor%27s%20Guide-blueviolet)](https://github.com/SciML/ColPrac)
 [![SciML Code Style](https://img.shields.io/static/v1?label=code%20style&message=SciML&color=9558b2&labelColor=389826)](https://github.com/SciML/SciMLStyle)
 
@@ -54,7 +54,7 @@ Pkg.add("JumpProcesses")
 or SDEs, also install a solver package, for example `OrdinaryDiffEqTsit5` for the `Tsit5`
 ODE solver or `StochasticDiffEqHighOrder` for the `SRIW1` SDE solver. See the
 [OrdinaryDiffEq.jl](https://docs.sciml.ai/OrdinaryDiffEq/stable/) and
-[StochasticDiffEq.jl](https://docs.sciml.ai/DiffEqDocs/stable/solvers/sde_solve/)
+[StochasticDiffEq](https://docs.sciml.ai/DiffEqDocs/stable/solvers/sde_solve/)
 documentation for the available solvers and the packages that provide them.
 
 ## Examples

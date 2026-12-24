@@ -10,6 +10,9 @@ on:
       - master
     paths-ignore:
       - 'docs/**'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # The steps of SciML/.github's downgrade.yml@v1 (as of 41f457c) for this repository's settings,
 # run here to turn off coverage, for which the shared workflow has no input yet
 # (SciML/.github#148). Once that input is released, go back to

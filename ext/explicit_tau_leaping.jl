@@ -75,8 +75,14 @@ entries the host walks past are zero.
         for k in lo:hi
             spec = maj.ns_species[k]
             v = RT(maj.ns_coeffs[k])
-            mu[spec] += v * a
-            sigma2[spec] += v * v * a
+            # `spec` is always in 1:nspec, so this never skips. It lets the
+            # compiler drop the bounds checks below: with bounds checks forced
+            # on, their error path captures the MVectors and moves them to the
+            # heap, and POCL kernels cannot allocate.
+            if 1 <= spec <= nspec
+                mu[spec] += v * a
+                sigma2[spec] += v * v * a
+            end
         end
     end
 

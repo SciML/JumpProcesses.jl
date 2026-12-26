@@ -1087,6 +1087,10 @@ function massaction_jump_combine(maj1::MassActionJump, maj2::MassActionJump)
 end
 
 ##### helper methods for unpacking rates and affects! from constant jumps #####
+function get_jump_info_tuples(jumps::Tuple)
+    return map(jump -> jump.rate, jumps), map(jump -> jump.affect!, jumps)
+end
+
 function get_jump_info_tuples(jumps)
     if (jumps !== nothing) && !isempty(jumps)
         rates = ((c.rate for c in jumps)...,)

@@ -920,13 +920,7 @@ end
     (jset.variable_jumps !== nothing) ? count(isbounded, jset.variable_jumps) : 0
 end
 
-@inline function num_continvrjs(jset::JumpSet)
-    (jset.variable_jumps !== nothing) ? count(!isbounded, jset.variable_jumps) : 0
-end
-
 num_jumps(jset::JumpSet) = num_majumps(jset) + num_crjs(jset) + num_vrjs(jset)
-num_discretejumps(jset::JumpSet) = num_majumps(jset) + num_crjs(jset) + num_bndvrjs(jset)
-num_cdiscretejumps(jset::JumpSet) = num_majumps(jset) + num_crjs(jset)
 
 @inline split_jumps(vj, cj, rj, maj) = vj, cj, rj, maj
 @inline function split_jumps(vj, cj, rj, maj, v::VariableRateJump, args...)

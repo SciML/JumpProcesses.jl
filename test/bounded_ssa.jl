@@ -115,6 +115,17 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         @test eltype(sol.u[end]) === Float32
     end
 
+    @testset "Float16 mass-action coefficients keep a positive scaled rate" begin
+        reaction = MassActionJump([[1 => 8]], [[2 => 1]]; param_idxs = [1])
+        p = Float16[0.0001]
+        jp = JumpProblem(DiscreteProblem([20.0, 0.0], (0.0, 10.0), p), Direct(), reaction)
+        sol = solve(jp, BoundedSSA(; rate_bound = 20.0); seed = 1)
+        expected = 10 * Float64(p[1]) * binomial(20, 8)
+        @test successful_retcode(sol)
+        @test sol.u[end][1] == 20
+        @test abs(sol.u[end][2] - expected) < 6 * sqrt(expected)
+    end
+
     @testset "insufficient reactants have zero propensity" begin
         reaction = MassActionJump([6.0], [[1 => 3]], [[1 => -3, 2 => 1]])
         prob = JumpProblem(DiscreteProblem([0.5, 0.0], (0.0, 100.0)), Direct(), reaction)

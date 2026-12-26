@@ -133,6 +133,14 @@ function _bssa_ma_rate(u, maj, scaled_rates, r)
     return val
 end
 
+function _bssa_mapped_rate_type(p, mapper::MassActionJumpParamMapper, ::Type{T}) where {T}
+    R = T
+    @inbounds for idx in mapper.param_idxs
+        R = promote_type(R, typeof(p[idx]))
+    end
+    return R
+end
+
 function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
         callback = get(jprob.kwargs, :callback, nothing))
     _bssa_check_supported(jprob, callback)
@@ -176,7 +184,11 @@ function _bounded_ssa(jprob, p, Λ, tspan, saveat, save_start, save_end, rng;
     ma_rates = if nrx == 0
         nothing
     elseif using_params(maj)
-        scaled_rates = Vector{Real}(undef, nrx)
+        scaled_rates = if maj.param_mapper isa MassActionJumpParamMapper
+            Vector{_bssa_mapped_rate_type(p, maj.param_mapper, base_rate_type)}(undef, nrx)
+        else
+            Vector{Real}(undef, nrx)
+        end
         fill_scaled_rates!(scaled_rates, maj, p)
         scaled_rates
     else

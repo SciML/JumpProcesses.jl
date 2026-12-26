@@ -513,11 +513,6 @@ end
 
 aggregator(jp::JumpProblem{iip, P, A}) where {iip, P, A} = A
 
-@inline function extend_tstops!(tstops, jp::JumpProblem)
-    !(jp.jump_callback.discrete_callbacks isa Tuple{}) &&
-        push!(tstops, jp.jump_callback.discrete_callbacks[1].condition.next_jump_time)
-end
-
 ### Displays
 num_constant_rate_jumps(aggregator::AbstractSSAJumpAggregator) = length(aggregator.rates)
 

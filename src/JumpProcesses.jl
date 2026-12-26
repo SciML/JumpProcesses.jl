@@ -218,13 +218,15 @@ include("coupling.jl")
     jump_prob = JumpProblem(prob, Direct(), jump; save_positions = (false, false))
 
     @compile_workload begin
-        integrator = init(jump_prob, SSAStepper())
-        step!(integrator)
         solve(jump_prob, SSAStepper())
 
-        seeded_integrator = init(jump_prob, SSAStepper(); seed = 12345)
-        step!(seeded_integrator)
-        solve(jump_prob, SSAStepper(); seed = 12345)
+        # The mass-action SIR path has no model-specific callback types.
+        sir = DiscreteProblem([99, 1, 0], (0.0, 10.0), (0.01, 0.1))
+        reactions = MassActionJump(
+            [[1 => 1, 2 => 1], [2 => 1]],
+            [[1 => -1, 2 => 1], [2 => -1, 3 => 1]]; param_idxs = [1, 2]
+        )
+        solve(JumpProblem(sir, Direct(), reactions), SSAStepper())
     end
 end
 

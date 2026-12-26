@@ -12,6 +12,8 @@ JumpProblem
 JumpDependencies
 PureLeaping
 SSAStepper
+JumpProcesses.SavePhase
+JumpProcesses.save_discrete_state!
 SplitCoupledJumpProblem
 BoundedSSA
 reset_aggregated_jumps!

@@ -1,6 +1,24 @@
 using Test, JumpProcesses, SciMLBase, OrdinaryDiffEq
 using StableRNGs
 
+# Each solve temporarily changes task-local storage. Rehashing that dictionary
+# can charge one solve for earlier tests. Start each duration in a fresh task,
+# with the warmup and the complete measured solve in that same task.
+function solve_allocations(jprob, rng)
+    return fetch(Threads.@spawn begin
+        solve(jprob, SSAStepper(); rng)
+        @allocations solve(jprob, SSAStepper(); rng)
+    end)
+end
+
+function solve_bytes(jprob, stepper)
+    return fetch(Threads.@spawn begin
+        solve(jprob, stepper; rng = StableRNG(1234))
+        solve(jprob, stepper; rng = StableRNG(1234))
+        @allocated solve(jprob, stepper; rng = StableRNG(1234))
+    end)
+end
+
 # tests for https://github.com/SciML/JumpProcesses.jl/issues/305
 
 let
@@ -36,16 +54,12 @@ let
     tspan = (0.0, 250.0)
     dprob = DiscreteProblem(u₀, tspan, p)
     jprob = JumpProblem(dprob, Direct(), maj, jump, jump2; save_positions)
-    sol = solve(jprob, SSAStepper(); rng)
-
-    al1 = @allocations solve(jprob, SSAStepper(); rng)
+    al1 = solve_allocations(jprob, rng)
 
     tspan2 = (0.0, 2500.0)
     dprob2 = DiscreteProblem(u₀, tspan2, p)
     jprob2 = JumpProblem(dprob2, Direct(), maj, jump, jump2; save_positions)
-    sol2 = solve(jprob2, SSAStepper(); rng)
-
-    al2 = @allocations solve(jprob2, SSAStepper(); rng)
+    al2 = solve_allocations(jprob2, rng)
 
     @test al1 == al2
 end
@@ -103,13 +117,9 @@ let
     @testset "Allocations for $agg" for agg in JumpProcesses.JUMP_AGGREGATORS
         jprob1 = makeprob(; alg = agg, T = 10.0, graphkwargs)
         stepper = SSAStepper()
-        sol1 = solve(jprob1, stepper; rng = StableRNG(1234))
-        sol1 = solve(jprob1, stepper; rng = StableRNG(1234))
-        al1 = @allocated solve(jprob1, stepper; rng = StableRNG(1234))
+        al1 = solve_bytes(jprob1, stepper)
         jprob2 = makeprob(; alg = agg, T = 100.0, graphkwargs)
-        sol2 = solve(jprob2, stepper; rng = StableRNG(1234))
-        sol2 = solve(jprob2, stepper; rng = StableRNG(1234))
-        al2 = @allocated solve(jprob2, stepper; rng = StableRNG(1234))
+        al2 = solve_bytes(jprob2, stepper)
         @test al1 == al2
     end
 end
@@ -178,8 +188,10 @@ let
         nallocs = map((10.0, 100.0)) do T
             dprob = DiscreteProblem(zeros(Int, n), (0.0, T), (0.5,))
             jprob = JumpProblem(dprob, agg, jumps...; save_positions = (false, false))
-            solve(jprob, SSAStepper(); rng = StableRNG(1))
-            @allocations solve(jprob, SSAStepper(); rng = StableRNG(1))
+            fetch(Threads.@spawn begin
+                solve(jprob, SSAStepper(); rng = StableRNG(1))
+                @allocations solve(jprob, SSAStepper(); rng = StableRNG(1))
+            end)
         end
         @test nallocs[1] == nallocs[2]
     end

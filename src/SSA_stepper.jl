@@ -776,7 +776,13 @@ function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check
     integrator.u_modified = true
     jump_modified_u = true
     first_affect = true
+    tied_time = integrator.t
+    tied_count = 0
     while integrator.t == integrator.tstop && integrator.keep_stepping
+        t = integrator.t
+        tied_count = t == tied_time ? tied_count + 1 : 1
+        tied_time = t
+        check_tied_jump_limit(tied_count, t)
         integrator.u_modified = true
         doaffect && integrator.cb.affect!(integrator)
         # a rejected candidate clears `u_modified`, which must not hide a jump executed

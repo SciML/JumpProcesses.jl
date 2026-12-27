@@ -76,8 +76,9 @@ $(FIELDS)
   - `use_vrj_bounds = true`, set to false to disable handling bounded `VariableRateJump`s with
     a supporting aggregator (such as `Coevolve`). They will then be handled via the continuous
     integration interface, and treated like general `VariableRateJump`s.
-  - `vr_aggregator`, indicates the aggregator to use for sampling variable rate jumps. Current
-    default is `VR_FRM`.
+  - `vr_aggregator`, the aggregator for sampling general variable rate jumps. The default is
+    `VR_Direct()` for dynamical ODE and SDE problems, where it preserves the partitioned
+    state and function, and `VR_FRM()` for other problems.
   - `tstops`, time stops to pass through to the solver. Can be an `AbstractVector` of times
     or a callable `(p, tspan) -> times`.
   - `callback`, callbacks to run in every solve of the problem. They are combined with any
@@ -355,8 +356,19 @@ end
 
 make_kwarg(; kwargs...) = kwargs
 
-function JumpProblem(prob, aggregator::AbstractAggregatorAlgorithm, jumps::JumpSet;
-        vr_aggregator::VariableRateAggregator = VR_FRM(),
+default_vr_aggregator(prob) = VR_FRM()
+
+function default_vr_aggregator(prob::Union{
+        SciMLBase.AbstractODEProblem, SciMLBase.AbstractSDEProblem})
+    if prob.f isa Union{SciMLBase.DynamicalODEFunction, SciMLBase.DynamicalSDEFunction}
+        return VR_Direct()
+    end
+    return VR_FRM()
+end
+
+function JumpProblem(
+        prob, aggregator::AbstractAggregatorAlgorithm, jumps::JumpSet;
+        vr_aggregator::VariableRateAggregator = default_vr_aggregator(prob),
         save_positions = prob isa SciMLBase.AbstractDiscreteProblem ?
                          (false, true) : (true, true),
         spatial_system = nothing, hopping_constants = nothing,

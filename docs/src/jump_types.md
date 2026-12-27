@@ -220,9 +220,10 @@ Note that
     an `ODEProblem` to handle time-stepping. The `VariableRateJump`s are then
     handled not by the provided aggregator, but by the variable rate aggregator
     chosen with the `vr_aggregator` keyword argument of `JumpProblem`: one of
-    [`VR_FRM`](@ref) (the default), [`VR_Direct`](@ref) and
-    [`VR_DirectFW`](@ref). These use callbacks of the continuous solver to
-    determine when the jumps occur. See
+    [`VR_FRM`](@ref), [`VR_Direct`](@ref) and [`VR_DirectFW`](@ref).
+    Dynamical ODE and SDE problems default to `VR_Direct` to preserve their
+    partitioned state. Other problems default to `VR_FRM`. These algorithms use
+    continuous solver callbacks to determine when the jumps occur. See
     [How jumps are simulated](@ref algorithms_overview) for how they work, and
     [VR_Direct and VR_DirectFW](@ref vr_direct_algorithm) for how `VR_Direct`
     integrates the rates.

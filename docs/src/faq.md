@@ -52,6 +52,15 @@ another but not concurrently. The
 [ensembles and problem reuse tutorial](@ref ensembles_problem_reuse) shows how
 to combine `remake` with `EnsembleProblem`s safely.
 
+Use `remake(jprob; p = new_parameters)` to replace the parameter container
+between runs. If you edit the existing parameter vector in place (for example,
+`jprob.prob.p[1] = new_rate`), the next `init` or `solve` refreshes
+parameter-mapped mass-action rates from that vector automatically. Spatial
+models flattened to a non-spatial aggregator store fixed rates at construction.
+Rebuild the `JumpProblem` from the spatial model to change those rates. For
+parameter changes during a solve, call [`reset_aggregated_jumps!`](@ref) from
+the callback after updating the integrator's parameters.
+
 ## Can I solve the same `JumpProblem` from multiple threads or tasks?
 
 Not directly. Solvers owned by JumpProcesses reuse a `JumpProblem`'s jump

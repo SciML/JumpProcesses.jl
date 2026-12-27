@@ -216,6 +216,8 @@ include("coupling.jl")
     jump = ConstantRateJump(rate, affect!)
     prob = DiscreteProblem([10.0], (0.0, 1.0))
     jump_prob = JumpProblem(prob, Direct(), jump; save_positions = (false, false))
+    mass_action = MassActionJump([1.0], [[1 => 1]], [[1 => -1]])
+    mass_action_prob = DiscreteProblem([10], (0.0, 1.0))
 
     @compile_workload begin
         integrator = init(jump_prob, SSAStepper())
@@ -225,6 +227,11 @@ include("coupling.jl")
         seeded_integrator = init(jump_prob, SSAStepper(); seed = 12345)
         step!(seeded_integrator)
         solve(jump_prob, SSAStepper(); seed = 12345)
+
+        mass_action_jump_prob = JumpProblem(mass_action_prob, Direct(), mass_action;
+            save_positions = (false, false))
+        solve(mass_action_jump_prob, SSAStepper())
+        solve(mass_action_jump_prob, SSAStepper(); seed = 12345)
     end
 end
 

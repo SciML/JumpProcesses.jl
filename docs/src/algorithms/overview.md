@@ -47,8 +47,9 @@ built on one threshold for the total rate are called *direct* methods.
     `MassActionJump`s, `ConstantRateJump`s and, if it supports them, bounded
     `VariableRateJump`s. Currently only `Coevolve` supports them.
   - The *variable-rate aggregator*, chosen with the `vr_aggregator` keyword,
-    handles the other `VariableRateJump`s: [`VR_FRM`](@ref) (the default),
-    [`VR_Direct`](@ref) or [`VR_DirectFW`](@ref). It needs a continuous problem,
+    handles the other `VariableRateJump`s: [`VR_FRM`](@ref), [`VR_Direct`](@ref) or
+    [`VR_DirectFW`](@ref). Dynamical ODE and SDE problems default to `VR_Direct`.
+    Other problems default to `VR_FRM`. It needs a continuous problem,
     such as an `ODEProblem`, to step through time.
 
 `RegularJump`s are for τ-leaping methods, which are not exact and are not

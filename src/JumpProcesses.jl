@@ -160,6 +160,9 @@ export JumpDependencies
 include("problem.jl")
 export JumpProblem, SplitCoupledJumpProblem
 
+include("validate_dep_graph.jl")
+export validate_dep_graph
+
 include("solve.jl")
 export init, solve, solve!
 

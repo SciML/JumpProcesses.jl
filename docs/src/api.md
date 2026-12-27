@@ -10,6 +10,7 @@ CurrentModule = JumpProcesses
 ExtendedJumpArray
 JumpProblem
 JumpDependencies
+validate_dep_graph
 PureLeaping
 SSAStepper
 JumpProcesses.SavePhase

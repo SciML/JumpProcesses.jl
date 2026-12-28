@@ -45,6 +45,7 @@ end
         @time @safetestset "Every rate zero" begin include("zero_rates.jl") end
         @time @safetestset "Running rate sums" begin include("running_rate_sums.jl") end
         @time @safetestset "Jump dependencies" begin include("jump_dependencies.jl") end
+        @time @safetestset "Validate dependency graphs" begin include("validate_dep_graph.jl") end
     end
     if GROUP == "All" || GROUP == "InterfaceII"
         @time @safetestset "Saveat Regression test" begin include("saveat_regression.jl") end

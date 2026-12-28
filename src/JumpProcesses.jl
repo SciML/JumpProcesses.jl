@@ -11,7 +11,7 @@ using DocStringExtensions: DocStringExtensions, FIELDS, TYPEDEF
 using DataStructures: DataStructures, MutableBinaryMinHeap, sizehint!, top_with_handle
 using EnumX: @enumx
 using PoissonRandom: PoissonRandom, pois_rand
-using Distributions: Bernoulli
+using Distributions: Categorical
 using SciMLStructures: SciMLStructures
 using PrecompileTools: @compile_workload, @setup_workload
 using ArrayInterface: ArrayInterface

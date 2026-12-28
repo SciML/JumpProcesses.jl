@@ -235,3 +235,35 @@ end
         @test sol.u == [[0], [7]]
     end
 end
+
+@testset "Sustained jumps that cannot advance time" begin
+    t0 = 1e12
+    tspan = (t0, t0 + 1 + 3 * eps(t0))
+    a = ConstantRateJump((u, p, t) -> iszero(u[1]) ? 1.0 : 0.0,
+        i -> (i.u[1] = 1; nothing))
+    # The cap lets this regression finish even when all the waits are lost.
+    b = ConstantRateJump((u, p, t) -> u[1] == 1 && u[2] < 5000 ? 1e6 : 0.0,
+        i -> (i.u[2] += 1; nothing))
+
+    for (prob, alg, kwargs) in (
+        (DiscreteProblem(zeros(2), tspan), SSAStepper(), (;)),
+        (ODEProblem(zero_drift!, zeros(2), tspan), Tsit5(), (; dt = 0.5, adaptive = false))
+    )
+        @testset "$(typeof(alg))" begin
+            jprob = JumpProblem(prob, Direct(), a, b; save_positions = (false, false))
+            @test_throws "higher precision time type" solve(
+                jprob, alg; rng = TiedJumpsRNG(), kwargs...)
+
+            rejected = Ref(0)
+            reject(u, p, t) = (rejected[] += 1; 0.0)
+            upper(u, p, t) = u[1] == 1 && rejected[] < 5000 ? 1e6 : 0.0
+            candidate = VariableRateJump(reject, i -> error("zero-rate jump fired");
+                urate = upper, rateinterval = (u, p, t) -> 1.0)
+            jprob = JumpProblem(prob, Coevolve(), a, candidate;
+                dependencies = JumpDependencies(; dep_graph = [[1, 2], [2]]),
+                save_positions = (false, false))
+            @test_throws "higher precision time type" solve(
+                jprob, alg; rng = TiedJumpsRNG(), kwargs...)
+        end
+    end
+end

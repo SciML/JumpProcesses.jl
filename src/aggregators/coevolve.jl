@@ -60,7 +60,10 @@ end
 # As with `register_next_jump_time!` and `SSAStepper`, nothing is tested at the end time,
 # where a `rateinterval` ending there would renew with zero length forever.
 function (p::CoevolveJumpAggregation)(u, t, integrator)
+    tied_count = 0
     while p.next_jump_time == t && t < p.end_time
+        tied_count += 1
+        check_tied_jump_limit(tied_count, t)
         accept_next_jump!(p, integrator, integrator.u, integrator.p, integrator.t) &&
             return true
     end
@@ -79,13 +82,7 @@ end
 # need, so it is restored
 @noinline function accept_tied_candidate!(p::CoevolveJumpAggregation, integrator, t)
     discontinuity = integrator.derivative_discontinuity
-    tied = false
-    while p.next_jump_time == t && t < p.end_time
-        if accept_next_jump!(p, integrator, integrator.u, integrator.p, t)
-            tied = true
-            break
-        end
-    end
+    tied = p(integrator.u, t, integrator)
     derivative_discontinuity!(integrator, discontinuity)
     return tied
 end

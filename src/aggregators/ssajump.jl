@@ -146,23 +146,43 @@ end
 # restart an ODE or SDE solve. Ties are rare, so the loop over them is kept out of this
 # function, which otherwise does what the affect did without it.
 function execute_tied_jumps!(p::AbstractSSAJumpAggregator, integrator, affects!)
-    execute_jumps!(p, integrator, integrator.u, integrator.p, integrator.t, affects!)
+    t = integrator.t
+    execute_jumps!(p, integrator, integrator.u, integrator.p, t, affects!)
     solve_stopped(integrator) && return nothing
     generate_jumps!(p, integrator, integrator.u, integrator.p, integrator.t)
     if next_jump_tied!(p, integrator)
-        execute_more_tied_jumps!(p, integrator, affects!) && return nothing
+        execute_more_tied_jumps!(p, integrator, affects!, t) && return nothing
     end
     register_next_jump_time!(integrator, p, integrator.t)
     nothing
+end
+
+# Allow short runs of rounded ties, but stop a stalled clock before it can loop forever.
+const MAX_TIED_JUMPS = 4096
+
+@inline function check_tied_jump_limit(n, t)
+    n > MAX_TIED_JUMPS && throw_tied_jump_limit(t)
+    return nothing
+end
+
+@noinline function throw_tied_jump_limit(t)
+    error("Jump scheduling could not advance time at t = $t after $MAX_TIED_JUMPS " *
+          "consecutive events at the same time. Shift or rescale the time span, " *
+          "or use a higher precision time type such as BigFloat.")
 end
 
 # Executes the tied jumps after the first. Each affect starts with a derivative
 # discontinuity, as a separate event's would, and the integrator restarts if any affect,
 # including the first, leaves it set. Returns whether an affect stopped the solve.
 @noinline function execute_more_tied_jumps!(p::AbstractSSAJumpAggregator, integrator,
-        affects!)
+        affects!, tied_time)
     discontinuity = integrator.derivative_discontinuity
+    tied_count = 1
     while true
+        t = integrator.t
+        tied_count = t == tied_time ? tied_count + 1 : 1
+        tied_time = t
+        check_tied_jump_limit(tied_count, t)
         save_between_tied_jumps!(p, integrator)
         derivative_discontinuity!(integrator, true)
         execute_jumps!(p, integrator, integrator.u, integrator.p, integrator.t, affects!)

@@ -528,9 +528,85 @@ function massaction_rate(maj, maj_rates, numjumps)
     end
 end
 
+function explicit_tau_stoichiometry(::Type{T}, net_stoch, numspecies, numjumps) where {T}
+    offsets = zeros(Int, numspecies + 1)
+    offsets[1] = 1
+    next = zeros(Int, numspecies)
+    for j in 1:numjumps
+        for (i, _) in net_stoch[j]
+            if next[i] != j
+                offsets[i + 1] += 1
+                next[i] = j
+            end
+        end
+    end
+    for i in 1:numspecies
+        offsets[i + 1] += offsets[i]
+        next[i] = offsets[i]
+    end
+    entries = Vector{Pair{Int, T}}(undef, last(offsets) - 1)
+    for j in 1:numjumps
+        for (i, coeff) in net_stoch[j]
+            k = next[i]
+            # Dense assignment keeps the last coefficient for a species in a reaction.
+            if k > offsets[i] && first(entries[k - 1]) == j
+                entries[k - 1] = j => convert(T, coeff)
+            else
+                entries[k] = j => convert(T, coeff)
+                next[i] += 1
+            end
+        end
+    end
+    return (; offsets, entries)
+end
+
+@inline function explicit_tau_moments(entries, lo, hi, rate_cache, finite_rates)
+    mu = sigma2 = zero(eltype(rate_cache))
+    if finite_rates
+        @inbounds for k in lo:hi
+            j, coeff = entries[k]
+            a = rate_cache[j]
+            mu += coeff * a
+            sigma2 += coeff^2 * a
+        end
+    else
+        # Implicit zeros must also be multiplied by nonfinite rates.
+        k = lo
+        @inbounds for j in eachindex(rate_cache)
+            coeff = if k <= hi && first(entries[k]) == j
+                value = last(entries[k])
+                k += 1
+                value
+            else
+                zero(eltype(rate_cache))
+            end
+            a = rate_cache[j]
+            mu += coeff * a
+            sigma2 += coeff^2 * a
+        end
+    end
+    return mu, sigma2
+end
+
+function compute_explicit_tau(u, rate_cache, rows, t, epsilon, dtmin, max_hor, max_stoich)
+    finite_rates = all(isfinite, rate_cache)
+    tau = typemax(typeof(t))
+    (; offsets, entries) = rows
+    for i in 1:length(u)
+        @inbounds lo, hi = offsets[i], offsets[i + 1] - 1
+        mu, sigma2 = explicit_tau_moments(entries, lo, hi, rate_cache, finite_rates)
+        gi = compute_gi(u, max_hor, max_stoich, i, t)
+        bound = max(epsilon * u[i] / gi, one(eltype(u)))
+        mu_term = abs(mu) > 0 ? bound / abs(mu) : typemax(typeof(t))
+        sigma_term = sigma2 > 0 ? bound^2 / sigma2 : typemax(typeof(t))
+        tau = min(tau, mu_term, sigma_term)
+    end
+    return max(tau, dtmin)
+end
+
 function simple_explicit_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, rng,
-        rate, c, nu, hor, max_hor, max_stoich, numjumps, epsilon,
+        rate, c, rows, max_hor, max_stoich, numjumps, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective, maj,
         save_end)
     save_idx = 1
@@ -541,8 +617,8 @@ function simple_explicit_tau_leaping_loop!(
             t_current = t_end
             break
         end
-        tau = compute_tau(u_current, rate_cache, nu, hor, p, t_current,
-            epsilon, rate, dtmin, max_hor, max_stoich, numjumps)
+        tau = compute_explicit_tau(u_current, rate_cache, rows, t_current,
+            epsilon, dtmin, max_hor, max_stoich)
         tau = min(tau, t_end - t_current)
         if !isempty(saveat_times) && save_idx <= length(saveat_times) &&
            t_current + tau > saveat_times[save_idx]
@@ -642,13 +718,7 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleExplicitTauLeaping;
     t_end = tspan[2]
     epsilon = alg.epsilon
 
-    # Extract net stoichiometry for state updates
-    nu = zeros(float(eltype(u0)), length(u0), numjumps)
-    for j in 1:numjumps
-        for (spec_idx, stoch) in maj.net_stoch[j]
-            nu[spec_idx, j] = stoch
-        end
-    end
+    rows = explicit_tau_stoichiometry(eltype(rate_cache), maj.net_stoch, length(u0), numjumps)
     # Extract reactant stoichiometry for hor and gi
     reactant_stoch = maj.reactant_stoch
     hor = compute_hor(reactant_stoch, numjumps)
@@ -657,7 +727,7 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleExplicitTauLeaping;
 
     simple_explicit_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, _rng,
-        rate, c, nu, hor, max_hor, max_stoich, numjumps, epsilon,
+        rate, c, rows, max_hor, max_stoich, numjumps, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective, maj,
         save_end)
 

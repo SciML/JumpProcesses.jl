@@ -395,6 +395,49 @@ end
     @test all(u == [0, 0, 0] for u in sol.u)
 end
 
+@testset "Explicit tau-leaping sparse stoichiometry" begin
+    u = [1000.0, 800.0, 50.0]
+    prob = DiscreteProblem(u, (0.0, 1.0))
+    rates = [0.7, 0.4, 0.0]
+    reactants = [[1 => 1], [2 => 1], Pair{Int, Int}[]]
+    net = [[1 => -1, 2 => 1, 1 => -2, 2 => 2], [2 => -3, 1 => 3],
+        Pair{Int, Int}[]]
+    nu = [-2.0 3.0 0.0; 2.0 -3.0 0.0; 0.0 0.0 0.0]
+    alg = SimpleExplicitTauLeaping()
+    hor = [1, 1, 0]
+    max_hor = max_stoich = [1, 1, 0]
+    dtmin = 1e-10
+    rate! = (out, u, p, t) -> (out .= p)
+    cache = similar(rates)
+    propensities = [rates[1] * u[1], rates[2] * u[2], 0.0]
+    expected_tau = JumpProcesses.compute_tau(u, cache, nu, hor, propensities, 0.0,
+        alg.epsilon, rate!, dtmin, max_hor, max_stoich, length(rates))
+
+    jp = JumpProblem(prob, PureLeaping(), MassActionJump(rates, reactants, net))
+    sol = solve(jp, alg; seed = 1234)
+    @test sol.t[2] == expected_tau
+    @test all(state -> sum(state) == sum(u), sol.u)
+    matrix_jp = JumpProblem(prob, PureLeaping(),
+        MassActionJump(rates, reactants, reshape(net, 1, :)))
+    matrix_sol = solve(matrix_jp, alg; seed = 1234)
+    @test matrix_sol.t == sol.t
+    @test matrix_sol.u == sol.u
+
+    rows = JumpProcesses.explicit_tau_stoichiometry(Float64, net, length(u), length(rates))
+    propensities[3] = Inf
+    expected_tau = JumpProcesses.compute_tau(u, cache, nu, hor, propensities, 0.0,
+        alg.epsilon, rate!, dtmin, max_hor, max_stoich, length(rates))
+    @test JumpProcesses.compute_explicit_tau(u, propensities, rows, 0.0,
+        alg.epsilon, dtmin, max_hor, max_stoich) == expected_tau
+
+    empty_net = [Pair{Int, Int}[]]
+    empty_jp = JumpProblem(prob, PureLeaping(), MassActionJump([1.0], empty_net, empty_net))
+    @test solve(empty_jp, alg; seed = 1234).u == [u, u]
+
+    bad_jp = JumpProblem(prob, PureLeaping(), MassActionJump([1.0], empty_net, [[4 => 1]]))
+    @test_throws BoundsError solve(bad_jp, alg; seed = 1234)
+end
+
 # Test PureLeaping aggregator functionality
 @testset "SimpleAdaptiveTauLeaping stiffness detection" begin
     # SEIR has 3 reactions but 4 species, so the Jacobian of the propensities is

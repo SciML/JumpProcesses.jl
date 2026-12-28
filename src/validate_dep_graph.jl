@@ -33,7 +33,7 @@ function validate_dep_graph(jprob::JumpProblem; states = (jprob.prob.u0,))
     graph = aggregation.dependencies.dep_graph
     n = length(jumps)
     if jprob.massaction_jump !== nothing || !isempty(jprob.variable_jumps) ||
-            jprob.regular_jump !== nothing || length(graph) != n
+       jprob.regular_jump !== nothing || length(graph) != n
         throw(ArgumentError("Dependency graph validation supports only constant-rate jumps."))
     end
     check_map(graph, :dep_graph, "jump", n, "jump", n)

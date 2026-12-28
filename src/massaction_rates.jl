@@ -111,11 +111,11 @@ function var_to_jumps_map(numspec, ma_jumps::AbstractMassActionJump)
     spec_to_dep_rxs = [Vector{Int}() for n in 1:numspec]
     for rx in 1:numrxs
         for (spec, stoch) in ma_jumps.reactant_stoch[rx]
-            push!(spec_to_dep_rxs[spec], rx)
+            deps = spec_to_dep_rxs[spec]
+            (isempty(deps) || last(deps) != rx) && push!(deps, rx)
         end
     end
 
-    foreach(s -> unique!(sort!(s)), spec_to_dep_rxs)
     spec_to_dep_rxs
 end
 
@@ -132,21 +132,36 @@ function make_dependency_graph(numspec, ma_jumps::AbstractMassActionJump)
     numrxs = get_num_majumps(ma_jumps)
     spec_to_dep_rxs = var_to_jumps_map(numspec, ma_jumps)
 
-    # create map from rx to reactions depending on it
-    dep_graph = [Vector{Int}() for n in 1:numrxs]
+    dep_graph = Vector{Vector{Int}}(undef, numrxs)
+    scratch = Vector{Int}(undef, numrxs)
+    # Stamp each discovered dependency with the current row index.
+    seen = zeros(Int, numrxs)
     for rx in 1:numrxs
-
-        # rx changes spec, hence rxs depending on spec depend on rx
-        for (spec, stoch) in ma_jumps.net_stoch[rx]
-            for dependent_rx in spec_to_dep_rxs[spec]
-                push!(dep_graph[rx], dependent_rx)
+        len = 0
+        previous = 0
+        sorted = true
+        for (spec, _) in ma_jumps.net_stoch[rx]
+            deps = spec_to_dep_rxs[spec]
+            @inbounds for dependent_rx in deps
+                if seen[dependent_rx] != rx
+                    seen[dependent_rx] = rx
+                    len += 1
+                    scratch[len] = dependent_rx
+                    sorted &= previous < dependent_rx
+                    previous = dependent_rx
+                end
             end
         end
+        if seen[rx] != rx
+            len += 1
+            scratch[len] = rx
+            sorted &= previous < rx
+        end
+        row = copyto!(Vector{Int}(undef, len), 1, scratch, 1, len)
+        sorted || sort!(row)
+        dep_graph[rx] = row
     end
-
-    add_self_dependencies!(dep_graph, dosort = false)
-    foreach(deps -> unique!(sort!(deps)), dep_graph)
-    dep_graph
+    return dep_graph
 end
 
 # update dependency graph to make sure jumps depend on themselves

@@ -130,6 +130,20 @@ end
         dependencies = deps)
 end
 
+@testset "Generated mass-action dependency rows" begin
+    reactants = [[2 => 1], [1 => 1, 2 => 1, 1 => 1], Pair{Int, Int}[], [1 => 1]]
+    net = [[1 => 1, 2 => -1, 1 => 0], Pair{Int, Int}[], [1 => 0], [2 => 1]]
+    prob = DiscreteProblem([10, 10], (0.0, 1.0))
+    maj = MassActionJump(ones(4), reactants, net)
+    jprob = JumpProblem(prob, NRM(), maj)
+    @test jprob.discrete_jump_aggregation.dependencies.dep_graph ==
+          [[1, 2, 4], [2], [2, 3, 4], [1, 2, 4]]
+    @test JumpProcesses.generated_dep_graph(2, nothing) == Vector{Int}[]
+
+    bad_maj = MassActionJump([1.0], [[1 => 1]], [[3 => 1]])
+    @test_throws BoundsError JumpProblem(prob, NRM(), bad_maj)
+end
+
 @testset "Maps that aren't vectors of vectors" begin
     # entries that are ranges, already in normal form, are used as given
     dg_ranges = [1:4, 2:4, 3:3, 2:4]

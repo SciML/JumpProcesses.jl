@@ -151,7 +151,7 @@ function normalize_dependencies(aggregator, deps::JumpDependencies, modifiable, 
     if uses_dep_graph(aggregator)
         if deps.dep_graph === nothing
             can_generate || error(missing_dep_graph_message(aggregator))
-            dep_graph = normalize_map(generated_dep_graph(num_vars, maj), true, true)
+            dep_graph = generated_dep_graph(num_vars, maj)
         else
             dep_graph = normalize_map(deps.dep_graph, true, modifiable.dep_graph)
         end

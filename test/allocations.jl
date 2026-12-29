@@ -256,4 +256,17 @@ let
     end
 end
 
+@testset "Sparse adaptive tau-leaping allocations" begin
+    n = 128
+    rates = fill(0.1, n)
+    reactants = [[i => 1] for i in 1:n]
+    net = [[i => -1, mod1(i + 1, n) => 1] for i in 1:n]
+    prob = DiscreteProblem(fill(100, n), (0.0, 0.01))
+    jprob = JumpProblem(prob, PureLeaping(), MassActionJump(rates, reactants, net))
+
+    # This positive-rate network takes one explicit step without needing a dense matrix.
+    @test solve_bytes(jprob, SimpleAdaptiveTauLeaping()) <
+        n * length(rates) * sizeof(Float64)
+end
+
 nothing

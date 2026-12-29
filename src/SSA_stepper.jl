@@ -752,58 +752,47 @@ end
     nothing
 end
 
-# Whether a jump or a user stop is left: the next jump time is infinite if no jump is.
-function has_next_event(integrator::SSAIntegrator)
-    (; tstop, tstops, tstops_idx) = integrator
-    isfinite(tstop) || (tstops_idx <= length(tstops) && isfinite(tstops[tstops_idx]))
-end
-
-# Whether, with no event left, `step!` still has to take `solve!`'s final step
-function final_step_left(integrator::SSAIntegrator)
-    integrator.keep_stepping && integrator.t < integrator.sol.prob.tspan[2]
-end
-
-function DiffEqBase.step!(integrator::SSAIntegrator)
-    if has_next_event(integrator)
-        # A caller stepping manually can terminate before the next step.
-        ssa_step!(integrator, Val(false))
-    elseif final_step_left(integrator)
-        advance_to_end_time!(integrator)
-        save_final_state!(integrator)
-    end
+@inline function DiffEqBase.step!(integrator::SSAIntegrator)
+    ssa_step!(integrator, Val(false))
     nothing
 end
 
-# As the generic method, which would never return if no event is left before `t + dt` and
-# `t + dt` is past the end time
 function DiffEqBase.step!(integrator::SSAIntegrator, dt, stop_at_tdt = false)
     dt < zero(dt) && error("Cannot step backward.")
     next_t = integrator.t + dt
     stop_at_tdt && add_tstop!(integrator, next_t)
-    while integrator.t < next_t &&
-          (has_next_event(integrator) || final_step_left(integrator))
-        step!(integrator)
+    while integrator.t < next_t
+        ssa_step!(integrator, Val(false)) || break
         integrator.sol.retcode in (ReturnCode.Default, ReturnCode.Success) || break
     end
     nothing
 end
 
-function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check_advance}
+@noinline function finish_stepping!(integrator::SSAIntegrator)
+    if integrator.t < integrator.sol.prob.tspan[2]
+        advance_to_end_time!(integrator)
+        save_final_state!(integrator)
+    end
+    false
+end
+
+# Return false once there is no event left, even if the caller requested a later time.
+@inline function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check_advance}
+    integrator.keep_stepping || return false
+    t = integrator.tstop
+    idx = integrator.tstops_idx
+    user_stop = idx <= length(integrator.tstops) &&
+                integrator.tstops[idx] < (t > integrator.t ? t : typemax(t))
+    if user_stop
+        t = integrator.tstops[idx]
+        integrator.tstops_idx += 1
+    elseif !isfinite(t)
+        return finish_stepping!(integrator)
+    end
+
     store_uprev!(integrator)
     integrator.tprev = integrator.t
-    next_jump_time = integrator.tstop > integrator.t ? integrator.tstop :
-                     typemax(integrator.tstop)
-
-    doaffect = false
-    if !isempty(integrator.tstops) &&
-       integrator.tstops_idx <= length(integrator.tstops) &&
-       integrator.tstops[integrator.tstops_idx] < next_jump_time
-        integrator.t = integrator.tstops[integrator.tstops_idx]
-        integrator.tstops_idx += 1
-    else
-        integrator.t = integrator.tstop
-        doaffect = true # delay effect until after saveat
-    end
+    integrator.t = t
 
     @inbounds if integrator.saveat !== nothing && !isempty(integrator.saveat)
         # Split to help prediction
@@ -817,16 +806,17 @@ function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check
     # FP error means the new time may equal the old if the next jump time is
     # sufficiently small, hence we add this check to execute jumps until
     # this is no longer true, or a jump terminates the solve.
-    integrator.u_modified = true
-    jump_modified_u = true
-    first_affect = true
-    while integrator.t == integrator.tstop && integrator.keep_stepping
+    jump_modified_u = user_stop
+    if user_stop
         integrator.u_modified = true
-        doaffect && integrator.cb.affect!(integrator)
-        # a rejected candidate clears `u_modified`, which must not hide a jump executed
-        # earlier at this time
-        jump_modified_u = (!first_affect && jump_modified_u) || integrator.u_modified
-        first_affect = false
+    else
+        while true
+            integrator.u_modified = true
+            integrator.cb.affect!(integrator)
+            # A rejected candidate must not hide an earlier jump at the same time.
+            jump_modified_u |= integrator.u_modified
+            integrator.t == integrator.tstop && integrator.keep_stepping || break
+        end
     end
 
     if !(integrator.opts.callback.discrete_callbacks isa Tuple{})
@@ -841,7 +831,7 @@ function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check
         save_current_state!(integrator, integrator.t, check_advance)
     end
 
-    nothing
+    true
 end
 
 function DiffEqBase.savevalues!(integrator::SSAIntegrator, force = false)

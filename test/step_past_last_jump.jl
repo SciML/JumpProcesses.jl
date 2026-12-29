@@ -78,3 +78,21 @@ end
         end
     end
 end
+
+@testset "SSAStepper stops even if terminate! sets Success" begin
+    function stop!(integrator)
+        integrator.u[1] += 1
+        terminate!(integrator, ReturnCode.Success)
+        nothing
+    end
+    jump = ConstantRateJump((u, p, t) -> 1.0, stop!)
+    prob = JumpProblem(DiscreteProblem([0], TSPAN), Direct(), jump)
+    integrator = init(prob, SSAStepper(); rng = StableRNG(1))
+    first_jump = integrator.tstop
+    step!(integrator)
+    @test isfinite(integrator.tstop) && integrator.tstop > first_jump
+    step!(integrator)
+    @test integrator.t == first_jump
+    @test integrator.u == [1]
+    @test integrator.sol.retcode == ReturnCode.Success
+end

@@ -1005,14 +1005,31 @@ function is_stiff(rate_cache, u, epsilon, eigenvalue_check, stiffness_ratio_thre
     # Propensity ratio threshold, Cao et al. (2007), Section III.B
     return maximum(positive_rates) / minimum(positive_rates) > epsilon * sum(u)
 end
+
+function dense_tau_stoichiometry(::Type{T}, rows, numjumps) where {T}
+    (; offsets, entries) = rows
+    numspecies = length(offsets) - 1
+    nu = zeros(T, numspecies, numjumps)
+    for i in 1:numspecies
+        for k in offsets[i]:(offsets[i + 1] - 1)
+            j, stoch = entries[k]
+            nu[i, j] = stoch
+        end
+    end
+    return nu
+end
+
 function simple_adaptive_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, rng,
-        rate, nu, hor, max_hor, max_stoich, numjumps, numspecies, epsilon,
+        rate, rows, hor, max_hor, max_stoich, numjumps, numspecies, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective,
         rate_current, maj, implicit_alg, eigenvalue_check, stiffness_ratio_threshold,
         implicit_epsilon_factor, save_end
 )
     save_idx = 1
+    # Eigenvalue detection needs the dense matrix even before a branch is selected.
+    T = eltype(rate_cache)
+    nu = eigenvalue_check ? dense_tau_stoichiometry(T, rows, numjumps) : nothing
 
     # Upper bound carried across iterations. An explicit retry redraws the
     # Poisson counts and so eventually succeeds at an unchanged tau, but the
@@ -1034,15 +1051,17 @@ function simple_adaptive_tau_leaping_loop!(
         )
 
         tau = if use_implicit
+            if nu === nothing
+                nu = dense_tau_stoichiometry(T, rows, numjumps)
+            end
             compute_tau_implicit(
                 u_current, rate_cache, nu, hor, p, t_current,
                 epsilon, rate, dtmin, max_hor, max_stoich, numjumps,
                 implicit_epsilon_factor
             )
         else
-            compute_tau(
-                u_current, rate_cache, nu, hor, p, t_current,
-                epsilon, rate, dtmin, max_hor, max_stoich, numjumps
+            compute_explicit_tau(
+                u_current, rate_cache, rows, t_current, epsilon, dtmin, max_hor, max_stoich
             )
         end
         tau = min(tau, tau_cap, t_end - t_current)
@@ -1163,13 +1182,7 @@ function DiffEqBase.solve(
     du = similar(u0)
     t_end = tspan[2]
 
-    # Extract net stoichiometry for state updates
-    nu = zeros(float(eltype(u0)), numspecies, numjumps)
-    for j in 1:numjumps
-        for (spec_idx, stoch) in maj.net_stoch[j]
-            nu[spec_idx, j] = stoch
-        end
-    end
+    rows = explicit_tau_stoichiometry(eltype(rate_cache), maj.net_stoch, numspecies, numjumps)
     # Extract reactant stoichiometry for hor and gi
     reactant_stoch = maj.reactant_stoch
     hor = compute_hor(reactant_stoch, numjumps)
@@ -1179,7 +1192,7 @@ function DiffEqBase.solve(
 
     simple_adaptive_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, _rng,
-        rate, nu, hor, max_hor, max_stoich, numjumps, numspecies, alg.epsilon,
+        rate, rows, hor, max_hor, max_stoich, numjumps, numspecies, alg.epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective,
         rate_current, maj, alg.implicit_alg, alg.eigenvalue_check,
         alg.stiffness_ratio_threshold, alg.implicit_epsilon_factor, save_end

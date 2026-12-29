@@ -442,7 +442,6 @@ function SciMLBase.__solve(jump_prob::JumpProblem, alg::SSAStepper; kwargs...)
 end
 
 function DiffEqBase.solve!(integrator::SSAIntegrator)
-    end_time = integrator.sol.prob.tspan[2]
     while should_continue_solve(integrator) # It stops before adding a tstop over
         # Without discrete history, solve! and step! share one specialization.
         ssa_step!(integrator, Val(integrator.sol.discretes !== nothing))
@@ -450,33 +449,7 @@ function DiffEqBase.solve!(integrator::SSAIntegrator)
 
     # if the user terminated the solve we shouldn't advance in time any more, whatever retcode
     # `terminate!` set
-    if integrator.keep_stepping
-        # The advance to the end time is a final step without a jump, so it starts a new
-        # step for evaluating the integrator (and `tprev` always marks a step's start).
-        if integrator.t < end_time
-            store_uprev!(integrator)
-            integrator.tprev = integrator.t
-        end
-        integrator.t = end_time
-
-        # Save the pending `saveat` times before the end time first: the state there is
-        # the one from before the final callback pass, and saving them afterwards would
-        # also put them after any saves the callbacks make at the end time.
-        if integrator.saveat !== nothing && !isempty(integrator.saveat)
-            # Split to help prediction
-            while integrator.cur_saveat <= length(integrator.saveat) &&
-                  integrator.saveat[integrator.cur_saveat] < integrator.t
-                save_current_state!(integrator, integrator.saveat[integrator.cur_saveat])
-                integrator.cur_saveat += 1
-            end
-        end
-
-        # check callbacks one last time
-        if !(integrator.opts.callback.discrete_callbacks isa Tuple{})
-            DiffEqBase.apply_discrete_callback!(integrator,
-                integrator.opts.callback.discrete_callbacks...)
-        end
-    end
+    integrator.keep_stepping && advance_to_end_time!(integrator)
 
     if integrator.sol.discretes === nothing
         finalize_ssa!(integrator)
@@ -495,13 +468,51 @@ function DiffEqBase.solve!(integrator::SSAIntegrator)
     end
 end
 
-function finalize_ssa!(integrator::SSAIntegrator)
-    # Save the final state at the end time or where `terminate!` stopped the solve.
+# The final step, without a jump, to the end time, where the callbacks are checked one last
+# time. `step!` may already have reached the end time before `solve!` is called.
+function advance_to_end_time!(integrator::SSAIntegrator)
+    end_time = integrator.sol.prob.tspan[2]
+    integrator.t == end_time && return nothing
+
+    # The advance to the end time is a final step without a jump, so it starts a new
+    # step for evaluating the integrator (and `tprev` always marks a step's start).
+    if integrator.t < end_time
+        store_uprev!(integrator)
+        integrator.tprev = integrator.t
+    end
+    integrator.t = end_time
+
+    # Save the pending `saveat` times before the end time first: the state there is
+    # the one from before the final callback pass, and saving them afterwards would
+    # also put them after any saves the callbacks make at the end time.
+    if integrator.saveat !== nothing && !isempty(integrator.saveat)
+        # Split to help prediction
+        while integrator.cur_saveat <= length(integrator.saveat) &&
+              integrator.saveat[integrator.cur_saveat] < integrator.t
+            save_current_state!(integrator, integrator.saveat[integrator.cur_saveat])
+            integrator.cur_saveat += 1
+        end
+    end
+
+    # check callbacks one last time
+    if !(integrator.opts.callback.discrete_callbacks isa Tuple{})
+        DiffEqBase.apply_discrete_callback!(integrator,
+            integrator.opts.callback.discrete_callbacks...)
+    end
+    nothing
+end
+
+# Save the final state at the end time or where `terminate!` stopped the solve.
+function save_final_state!(integrator::SSAIntegrator)
     if integrator.save_end &&
        (isempty(integrator.sol.t) || integrator.sol.t[end] != integrator.t)
         save_current_state!(integrator, integrator.t)
     end
+    nothing
+end
 
+function finalize_ssa!(integrator::SSAIntegrator)
+    save_final_state!(integrator)
     DiffEqBase.finalize!(integrator.opts.callback, integrator.u, integrator.t, integrator)
     if integrator.save_end
         SciMLBase.save_final_discretes!(integrator, integrator.opts.callback)
@@ -741,8 +752,41 @@ end
     nothing
 end
 
-# A caller stepping manually can terminate before the next step.
-DiffEqBase.step!(integrator::SSAIntegrator) = ssa_step!(integrator, Val(false))
+# Whether a jump or a user stop is left: the next jump time is infinite if no jump is.
+function has_next_event(integrator::SSAIntegrator)
+    (; tstop, tstops, tstops_idx) = integrator
+    isfinite(tstop) || (tstops_idx <= length(tstops) && isfinite(tstops[tstops_idx]))
+end
+
+# Whether, with no event left, `step!` still has to take `solve!`'s final step
+function final_step_left(integrator::SSAIntegrator)
+    integrator.keep_stepping && integrator.t < integrator.sol.prob.tspan[2]
+end
+
+function DiffEqBase.step!(integrator::SSAIntegrator)
+    if has_next_event(integrator)
+        # A caller stepping manually can terminate before the next step.
+        ssa_step!(integrator, Val(false))
+    elseif final_step_left(integrator)
+        advance_to_end_time!(integrator)
+        save_final_state!(integrator)
+    end
+    nothing
+end
+
+# As the generic method, which would never return if no event is left before `t + dt` and
+# `t + dt` is past the end time
+function DiffEqBase.step!(integrator::SSAIntegrator, dt, stop_at_tdt = false)
+    dt < zero(dt) && error("Cannot step backward.")
+    next_t = integrator.t + dt
+    stop_at_tdt && add_tstop!(integrator, next_t)
+    while integrator.t < next_t &&
+          (has_next_event(integrator) || final_step_left(integrator))
+        step!(integrator)
+        integrator.sol.retcode in (ReturnCode.Default, ReturnCode.Success) || break
+    end
+    nothing
+end
 
 function ssa_step!(integrator::SSAIntegrator, ::Val{check_advance}) where {check_advance}
     store_uprev!(integrator)

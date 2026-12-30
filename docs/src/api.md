@@ -45,6 +45,7 @@ Direct
 DirectCR
 DirectCRDirect
 DirectFW
+Extrande
 FRM
 FRMFW
 NRM

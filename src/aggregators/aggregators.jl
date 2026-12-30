@@ -185,8 +185,28 @@ algorithm with optimal binning,  Journal of Chemical Physics 143, 074108
 """
 struct DirectCRDirect <: AbstractAggregatorAlgorithm end
 
+"""
+    Extrande()
+
+Sample the next reaction using a bound on the total propensity. The bound is
+the sum of the upper bounds of the bounded `VariableRateJump`s and the current
+rates of the `ConstantRateJump`s and `MassActionJump`s. The shortest validity
+interval determines when to refresh the bound. Lower bounds are unused.
+
+The rate functions may depend explicitly on time. The algorithm evaluates
+them using the state and parameters at the start of each search for the next
+jump, so rates must be independent of any state that evolves continuously
+between jumps.
+
+M. Voliotis, P. Thomas, R. Grima, and C. G. Bowsher,
+Stochastic Simulation of Biomolecular Networks in Dynamic Environments,
+PLOS Computational Biology 12(6), e1004923 (2016).
+doi:10.1371/journal.pcbi.1004923.
+"""
+struct Extrande <: AbstractAggregatorAlgorithm end
+
 const JUMP_AGGREGATORS = (Direct(), DirectFW(), DirectCR(), SortingDirect(), RSSA(), FRM(),
-    FRMFW(), NRM(), RSSACR(), RDirect(), Coevolve(), CCNRM())
+    FRMFW(), NRM(), RSSACR(), RDirect(), Coevolve(), CCNRM(), Extrande())
 
 # For JumpProblem construction without an aggregator
 struct NullAggregator <: AbstractAggregatorAlgorithm end
@@ -261,6 +281,7 @@ needs_vartojumps_map(aggregator::RSSACR) = true
 # true if aggregator supports variable rates
 supports_variablerates(aggregator::AbstractAggregatorAlgorithm) = false
 supports_variablerates(aggregator::Coevolve) = true
+supports_variablerates(aggregator::Extrande) = true
 
 # true if aggregator supports hops, e.g. diffusion
 is_spatial(aggregator::AbstractAggregatorAlgorithm) = false

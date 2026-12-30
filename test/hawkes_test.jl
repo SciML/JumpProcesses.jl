@@ -105,7 +105,7 @@ h = [Float64[]]
 
 Eλ, Varλ = expected_stats_hawkes_problem(p, tspan)
 
-algs = (Direct(), Coevolve(), Coevolve())
+algs = (Direct(), Coevolve(), Coevolve(), Extrande())
 uselrate = zeros(Bool, length(algs))
 uselrate[3] = true
 Nsims = 250
@@ -117,13 +117,14 @@ for (i, alg) in enumerate(algs)
     else
         stepper = Tsit5()
     end
+    alg_rng = alg isa Extrande ? copy(rng) : rng
     sols = Vector{ODESolution}(undef, Nsims)
     for n in 1:Nsims
         reset_history!(h)
-        sols[n] = solve(jump_prob, stepper; rng)
+        sols[n] = solve(jump_prob, stepper; rng = alg_rng)
     end
 
-    if alg isa Coevolve
+    if alg isa Union{Coevolve, Extrande}
         λs = permutedims(mapreduce((sol) -> empirical_rate(sol), hcat, sols))
     else
         cols = length(u0)

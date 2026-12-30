@@ -275,9 +275,8 @@ performance characteritistics.
     keyword argument. This can lead to increased performance. The validity of the lower bound
     should hold under the same conditions and rate interval as `urate`.
 
-      + Bounded `VariableRateJump`s can currently be used in the `Coevolve` aggregator, and
-        can therefore be efficiently simulated in pure-jump `DiscreteProblem`s using the
-        `SSAStepper` time-stepper.
+      + `Coevolve` and `Extrande` can efficiently simulate bounded `VariableRateJump`s
+        in pure-jump `DiscreteProblem`s using the `SSAStepper` time-stepper.
       + These can be substantially more performant than general `VariableRateJump`s without
         the rate bound functions.
 
@@ -351,14 +350,12 @@ struct VariableRateJump{R, F, R2, R3, R4, I, T, T2} <: AbstractJump
     interval `t` to `t + rateinterval(u, p, t)` at time `t` given state `u` and parameters
     `p`. This bound must rigorously hold during the time interval as long as another
     `ConstantRateJump`, `MassActionJump`, or *bounded* `VariableRateJump` has not been
-    sampled. When using aggregators that support bounded `VariableRateJump`s, currently only
-    `Coevolve`, providing a lower-bound can lead to improved performance.
+    sampled. `Coevolve` can use this lower bound to avoid some rate evaluations.
     """
     lrate::R2
     """
     Optional function `urate(u, p, t)` for general `VariableRateJump`s, but is required
-    to define a bounded `VariableRateJump`, which can be used with supporting aggregators,
-    currently only `Coevolve`, and offers improved computational performance. Computes an
+    to define a bounded `VariableRateJump` for supporting aggregators. Computes an
     upper bound for the rate in the interval `t` to `t + rateinterval(u, p, t)` at time `t`
     given state `u` and parameters `p`. This bound must rigorously hold during the time
     interval as long as another `ConstantRateJump`, `MassActionJump`, or *bounded*
@@ -367,8 +364,7 @@ struct VariableRateJump{R, F, R2, R3, R4, I, T, T2} <: AbstractJump
     urate::R3
     """
     Optional function `rateinterval(u, p, t)` for general `VariableRateJump`s, but is
-    required to define a bounded `VariableRateJump`, which can be used with supporting
-    aggregators, currently only `Coevolve`, and offers improved computational performance.
+    required to define a bounded `VariableRateJump` for supporting aggregators.
     Computes the time interval from time `t` over which the `urate` and `lrate` bounds will
     hold, `t` to `t + rateinterval(u, p, t)`, given state `u` and parameters `p`. This bound
     must rigorously hold during the time interval as long as another `ConstantRateJump`,

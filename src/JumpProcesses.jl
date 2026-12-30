@@ -110,6 +110,9 @@ export RDirect
 include("aggregators/coevolve.jl")
 export Coevolve
 
+include("aggregators/extrande.jl")
+export Extrande
+
 include("aggregators/ccnrm.jl")
 export CCNRM
 

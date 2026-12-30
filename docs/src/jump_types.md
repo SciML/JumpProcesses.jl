@@ -190,7 +190,7 @@ VariableRateJump(rate, affect!;
     the jump.
 
 To define a bounded `VariableRateJump`, which can be simulated more efficiently
-with bounded `VariableRateJump` supporting aggregators such as `Coevolve`, one
+with aggregators that support bounded `VariableRateJump`s, one
 must also specify
 
   - `urate(u, p, t)`, a function which computes an upper bound for the rate in the
@@ -212,14 +212,11 @@ valid over the same `rateinterval`
 
 Note that
 
-  - It is currently only possible to simulate `VariableRateJump`s with
-    `SSAStepper` when using systems with bounded `VariableRateJump`s and the
-    `Coevolve` aggregator.
-  - Any `JumpProblem` with `VariableRateJump` that *does not use* the
-    `Coevolve` aggregator  must be coupled to a continuous problem type such as
-    an `ODEProblem` to handle time-stepping. The `VariableRateJump`s are then
-    handled not by the provided aggregator, but by the variable rate aggregator
-    chosen with the `vr_aggregator` keyword argument of `JumpProblem`: one of
+  - `SSAStepper` supports bounded `VariableRateJump`s with [`Coevolve`](@ref) or
+    [`Extrande`](@ref).
+  - General `VariableRateJump`s require a continuous problem type such as an
+    `ODEProblem`. The `vr_aggregator` keyword argument of `JumpProblem` chooses
+    how to simulate these jumps from
     [`VR_FRM`](@ref) (the default), [`VR_Direct`](@ref) and
     [`VR_DirectFW`](@ref). These use callbacks of the continuous solver to
     determine when the jumps occur. See
@@ -362,11 +359,12 @@ aggregator requires various types of dependency graphs, see the next section):
     structures, this may offer better performance than `Direct` (for example,
     large, linear chains of reactions). [Dependency graph required](@ref Jump-Aggregators-Requiring-Dependency-Graphs).
   - `Coevolve`: An improvement of the COEVOLVE algorithm of Farajtabar *et al.*
-    [^9]. Currently the only aggregator that also supports *bounded*
-    `VariableRateJump`s. As opposed
-    to COEVOLVE, this method syncs the thinning procedure with the stepper
+    [^9]. Supports bounded `VariableRateJump`s and syncs the thinning procedure with the stepper
     which allows it to handle dependencies on continuous dynamics. Essentially
     reduces to `NRM` in handling `ConstantRateJump`s and `MassActionJump`s. [Dependency graph required](@ref Jump-Aggregators-Requiring-Dependency-Graphs).
+  - [`Extrande`](@ref): Samples bounded `VariableRateJump`s by thinning against
+    a bound on the total rate. Use it when the jump rates depend on time and
+    on state that stays constant between jumps.
 
 To pass the aggregator, pass the instantiation of the type. For example:
 

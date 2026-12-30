@@ -989,8 +989,10 @@ end
 # Decide whether the system currently looks stiff, either from the spread of the
 # propensities or from the eigenvalue ratio of the drift Jacobian.
 # Reference: Cao et al. (2007), Section III.B
-function is_stiff(rate_cache, u, epsilon, eigenvalue_check, stiffness_ratio_threshold,
-        p, t, rate, nu, numjumps, numspecies)
+@inline function is_stiff(
+        rate_cache, u, epsilon, eigenvalue_check, stiffness_ratio_threshold,
+        p, t, rate, nu, numjumps, numspecies
+    )
     positive_rates = Iterators.filter(>(zero(eltype(rate_cache))), rate_cache)
     count(_ -> true, positive_rates) <= 1 && return false
 

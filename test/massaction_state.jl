@@ -26,7 +26,8 @@ using JumpProcesses, Test
 end
 
 @testset "Spatial mass-action working rates follow current parameters" begin
-    @testset "$(typeof(algorithm))" for algorithm in (NSM(), DirectCRDirect(), DirectCRRSSA())
+    @testset "$(typeof(algorithm))" for algorithm in (
+        NSM(), DirectCRDirect(), DirectCRRSSA())
         maj = MassActionJump([[1 => 3]], [[1 => -3, 2 => 1]]; param_idxs = 1)
         prob = DiscreteProblem([6 9; 0 0], (0.0, 0.1), [6.0])
         jprob = JumpProblem(prob, algorithm, maj;
@@ -211,7 +212,6 @@ end
     maj = MassActionJump([[1 => 3]], [[1 => -3]]; param_idxs = 1)
     prob = DiscreteProblem([6], (0.0, 1.0), [6.0])
     for algorithm in (Direct(), PureLeaping()), value in (false, true)
-
         @test_throws ArgumentError JumpProblem(prob, algorithm, maj; scale_rates = value)
         @test_throws r"scale_rates.*no longer.*MassActionJump" JumpProblem(prob, algorithm,
             maj; scale_rates = value)

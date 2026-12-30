@@ -5,15 +5,18 @@ struct LowHigh{T}
     low::T
     high::T
 
-    function LowHigh(low::T, high::T; do_copy = true) where {T} 
+    LowHigh{T}(low::T, high::T) where {T} = new{T}(low, high)
+    function LowHigh(low::T, high::T; do_copy = true) where {T}
         if do_copy
-            return new{T}(deepcopy(low), deepcopy(high))
+            return LowHigh{T}(deepcopy(low), deepcopy(high))
         else
-            return new{T}(low, high)
+            return LowHigh{T}(low, high)
         end
     end
-    LowHigh(pair::Tuple{T,T}; kwargs...) where {T} = LowHigh(pair[1], pair[2]; kwargs...)
-    LowHigh(low_and_high::T; kwargs...) where {T} = LowHigh(low_and_high, low_and_high; kwargs...)
+    LowHigh(pair::Tuple{T, T}; kwargs...) where {T} = LowHigh(pair[1], pair[2]; kwargs...)
+    function LowHigh(low_and_high::T; kwargs...) where {T}
+        LowHigh(low_and_high, low_and_high; kwargs...)
+    end
 end
 
 function Base.show(io::IO, ::MIME"text/plain", low_high::LowHigh)
@@ -26,10 +29,12 @@ end
     update_u_brackets!(u_low_high, bracket_data, u, 1:num_species, 1:num_sites)
 end
 
-@inline function update_u_brackets!(u_low_high::LowHigh, bracket_data, u::AbstractMatrix, species_vec, sites)
+@inline function update_u_brackets!(
+        u_low_high::LowHigh, bracket_data, u::AbstractMatrix, species_vec, sites)
     @inbounds for site in sites
         for species in species_vec
-            u_low_high[species, site] = LowHigh(get_spec_brackets(bracket_data, species, u[species, site]))
+            u_low_high[species, site] = LowHigh(get_spec_brackets(
+                bracket_data, species, u[species, site]))
         end
     end
     nothing
@@ -39,10 +44,8 @@ function is_inside_brackets(u_low_high::LowHigh{M}, u::M, species, site) where {
     return u_low_high.low[species, site] < u[species, site] < u_low_high.high[species, site]
 end
 
-# working copy for `isolated_copy`; the fields are copied as they are
-function copy_working(low_high::LowHigh)
-    LowHigh(copy_working(low_high.low), copy_working(low_high.high); do_copy = false)
-end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:LowHigh}) = ()
 
 ### convenience functions for LowHigh ###
 function setindex!(low_high::LowHigh{A}, val::LowHigh, i...) where {A <: AbstractArray}
@@ -50,7 +53,9 @@ function setindex!(low_high::LowHigh{A}, val::LowHigh, i...) where {A <: Abstrac
     low_high.high[i...] = val.high
     val
 end
-getindex(low_high::LowHigh{A}, i) where {A <: AbstractArray} = LowHigh(low_high.low[i], low_high.high[i])
+function getindex(low_high::LowHigh{A}, i) where {A <: AbstractArray}
+    LowHigh(low_high.low[i], low_high.high[i])
+end
 
 get_majumps(rx_rates::LowHigh{R}) where {R <: RxRates} = get_majumps(rx_rates.low)
 
@@ -75,7 +80,7 @@ function update_hop_rate!(hop_rates::LowHigh, species, u_low_high, site, spatial
     update_hop_rate!(hop_rates.high, species, u_low_high.high, site, spatial_system)
 end
 
-function reset!(low_high::LowHigh) 
+function reset!(low_high::LowHigh)
     reset!(low_high.low)
     reset!(low_high.high)
 end

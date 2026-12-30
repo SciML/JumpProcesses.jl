@@ -186,7 +186,8 @@ end
     @test path(integrator.sol) == ref
 end
 
-@testset "ODE problems with variable-rate jumps: $(nameof(typeof(vr_aggregator)))" for vr_aggregator in (VR_FRM(), VR_Direct(), VR_DirectFW())
+@testset "ODE problems with variable-rate jumps: $(nameof(typeof(vr_aggregator)))" for vr_aggregator in (
+    VR_FRM(), VR_Direct(), VR_DirectFW())
     jprob = growth_jprob(vr_aggregator)
     jcopy = isolated_copy(jprob)
 

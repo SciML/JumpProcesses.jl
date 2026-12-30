@@ -96,18 +96,48 @@ end
 function generate_jumps!(p::DirectCRRSSAJumpAggregation, integrator, u, params, t)
     (; rt, site_rates_high, rx_rates, hop_rates, spatial_system) = p
     rng = get_rng(integrator)
+    sum_rate = groupsum(rt)
     time_delta = zero(t)
+    nrejected = 0
+    check_interval = max(16, length(site_rates_high))
     while true
         site = sample(rt, site_rates_high, rng)
+        if iszero(site)
+            resum!(rt, site_rates_high)
+            sum_rate = groupsum(rt)
+            if iszero(sum_rate)
+                p.next_jump_time = typemax(t)
+                return nothing
+            end
+            continue
+        end
         jump = sample_jump_direct(rx_rates.high, hop_rates.high, site, spatial_system, rng)
         time_delta += randexp(rng)
         if accept_jump(p, u, jump, rng)
-            p.next_jump_time = t + time_delta / groupsum(rt)
+            p.next_jump_time = t + time_delta / sum_rate
             p.next_jump = jump
             break
         end
+        nrejected += 1
+        if nrejected == check_interval
+            nrejected = 0
+            no_jump_before_end!(p, u, params, t, time_delta / sum_rate) && return nothing
+        end
     end
-    nothing
+    return nothing
+end
+
+function all_rates_zero(p::DirectCRRSSAJumpAggregation, u, params, t)
+    (; rx_rates, hop_rates, spatial_system) = p
+    for site in 1:num_sites(spatial_system)
+        for rx in 1:num_rxs(rx_rates.low)
+            evalrxrate(rx_rates.low, u, rx, site) > 0 && return false
+        end
+        for species in 1:(p.numspecies)
+            evalhoprate(hop_rates.low, u, species, site, spatial_system) > 0 && return false
+        end
+    end
+    return true
 end
 
 # execute one jump, changing the system state

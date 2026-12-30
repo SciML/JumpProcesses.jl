@@ -3,9 +3,8 @@
 # stochiometric coefficient.
 ###############################################################################
 
-@inline function evalrxrate(speciesvec::AbstractVector{T}, rxidx::S,
-                            majump::MassActionJump{U, V, W, X})::R where
-    {T, S, R, U <: AbstractVector{R}, V, W, X}
+@inline function evalrxrate(speciesvec::AbstractVector{T}, rxidx,
+        majump::MassActionJump, maj_rates::AbstractVector{R})::R where {T <: Integer, R}
     val = one(T)
     @inbounds for specstoch in majump.reactant_stoch[rxidx]
         specpop = speciesvec[specstoch[1]]
@@ -16,11 +15,29 @@
         end
     end
 
-    @inbounds return val * majump.scaled_rates[rxidx]
+    @inbounds return val * maj_rates[rxidx]
+end
+
+@inline function evalrxrate(speciesvec::AbstractVector{T}, rxidx,
+        majump::MassActionJump, maj_rates::AbstractVector{R})::R where {T <: Real, R}
+    val = one(T)
+    @inbounds for specstoch in majump.reactant_stoch[rxidx]
+        specpop = speciesvec[specstoch[1]]
+        val *= specpop
+        @inbounds for k in 2:specstoch[2]
+            specpop -= one(specpop)
+            val *= specpop
+        end
+        # we need to check the smallest rate law term is positive
+        # i.e. for an order k reaction: x - k + 1 > 0
+        (specpop <= 0) && return zero(R)
+    end
+
+    @inbounds return val * maj_rates[rxidx]
 end
 
 @inline function executerx!(speciesvec::AbstractVector{T}, rxidx::S,
-                            majump::M) where {T, S, M <: AbstractMassActionJump}
+        majump::M) where {T, S, M <: AbstractMassActionJump}
     @inbounds net_stoch = majump.net_stoch[rxidx]
     @inbounds for specstoch in net_stoch
         speciesvec[specstoch[1]] += specstoch[2]
@@ -29,11 +46,11 @@ end
 end
 
 @inline function executerx(speciesvec::SVector{T}, rxidx::S,
-                           majump::M) where {T, S, M <: AbstractMassActionJump}
+        majump::M) where {T, S, M <: AbstractMassActionJump}
     @inbounds net_stoch = majump.net_stoch[rxidx]
     @inbounds for specstoch in net_stoch
         speciesvec = setindex(speciesvec, speciesvec[specstoch[1]] + specstoch[2],
-                              specstoch[1])
+            specstoch[1])
     end
     speciesvec
 
@@ -45,8 +62,8 @@ end
 end
 
 function scalerates!(unscaled_rates::AbstractVector{U},
-                     stochmat::AbstractVector{V}) where {U, S, T, W <: Pair{S, T},
-                                                         V <: AbstractVector{W}}
+        stochmat::AbstractVector{V}) where {U, S, T, W <: Pair{S, T},
+        V <: AbstractVector{W}}
     @inbounds for i in eachindex(unscaled_rates)
         coef = one(T)
         @inbounds for specstoch in stochmat[i]
@@ -58,20 +75,20 @@ function scalerates!(unscaled_rates::AbstractVector{U},
 end
 
 function scalerates!(unscaled_rates::AbstractMatrix{U},
-                     stochmat::AbstractVector{V}) where {U, S, T, W <: Pair{S, T},
-                                                         V <: AbstractVector{W}}
-    @inbounds for i in size(unscaled_rates, 1)
+        stochmat::AbstractVector{V}) where {U, S, T, W <: Pair{S, T},
+        V <: AbstractVector{W}}
+    @inbounds for i in axes(unscaled_rates, 1)
         coef = one(T)
         @inbounds for specstoch in stochmat[i]
             coef *= factorial(specstoch[2])
         end
-        unscaled_rates[i, :] /= coef
+        @view(unscaled_rates[i, :]) ./= coef
     end
     nothing
 end
 
 function scalerate(unscaled_rate::U,
-                   stochmat::AbstractVector{Pair{S, T}}) where {U <: Number, S, T}
+        stochmat::AbstractVector{Pair{S, T}}) where {U <: Number, S, T}
     coef = one(T)
     @inbounds for specstoch in stochmat
         coef *= factorial(specstoch[2])
@@ -102,7 +119,9 @@ function var_to_jumps_map(numspec, ma_jumps::AbstractMassActionJump)
     spec_to_dep_rxs
 end
 
-"make a map from reactions to dependent species"
+"""
+make a map from reactions to dependent species
+"""
 function jump_to_vars_map(majumps)
     [[s for (s, c) in majumps.net_stoch[i]] for i in 1:get_num_majumps(majumps)]
 end

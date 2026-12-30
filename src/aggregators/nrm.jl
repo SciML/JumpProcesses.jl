@@ -1,7 +1,8 @@
 # Implementation the original Next Reaction Method
 # Gibson and Bruck, J. Phys. Chem. A, 104 (9), (2000)
 
-mutable struct NRMJumpAggregation{T, S, F1, F2, RNG, DEPGR, PQ} <: AbstractSSAJumpAggregator
+mutable struct NRMJumpAggregation{T, S, F1, F2, DEPS, PQ} <:
+               AbstractSSAJumpAggregator{T, S, F1, F2}
     next_jump::Int
     prev_jump::Int
     next_jump_time::T
@@ -9,69 +10,65 @@ mutable struct NRMJumpAggregation{T, S, F1, F2, RNG, DEPGR, PQ} <: AbstractSSAJu
     cur_rates::Vector{T}
     sum_rate::T
     ma_jumps::S
+    maj_rates::Vector{T}
     rates::F1
     affects!::F2
     save_positions::Tuple{Bool, Bool}
-    rng::RNG
-    dep_gr::DEPGR
+    dependencies::DEPS
     pq::PQ
 end
 
 function NRMJumpAggregation(nj::Int, njt::T, et::T, crs::Vector{T}, sr::T,
-                            maj::S, rs::F1, affs!::F2, sps::Tuple{Bool, Bool},
-                            rng::RNG; num_specs, dep_graph = nothing,
-                            kwargs...) where {T, S, F1, F2, RNG}
-
-    # a dependency graph is needed and must be provided if there are constant rate jumps
-    if dep_graph === nothing
-        if (get_num_majumps(maj) == 0) || !isempty(rs)
-            error("To use ConstantRateJumps with the Next Reaction Method (NRM) algorithm a dependency graph must be supplied.")
-        else
-            dg = make_dependency_graph(num_specs, maj)
-        end
-    else
-        dg = dep_graph
-
-        # make sure each jump depends on itself
-        add_self_dependencies!(dg)
-    end
-
+        maj::S, rs::F1, affs!::F2, sps::Tuple{Bool, Bool};
+        maj_rates = Vector{T}(undef, get_num_majumps(maj)),
+        dependencies,
+        kwargs...) where {T, S, F1, F2}
     pq = MutableBinaryMinHeap{T}()
 
-    NRMJumpAggregation{T, S, F1, F2, RNG, typeof(dg), typeof(pq)}(nj, nj, njt, et, crs, sr,
-                                                                  maj,
-                                                                  rs, affs!, sps, rng, dg,
-                                                                  pq)
+    affecttype = F2 <: Tuple ? F2 : Any
+    NRMJumpAggregation{T, S, F1, affecttype, typeof(dependencies), typeof(pq)}(
+        nj, nj, njt, et,
+        crs, sr, maj, maj_rates,
+        rs, affs!, sps,
+        dependencies, pq)
 end
 
-+############################# Required Functions ##############################
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+function shared_fields(::Type{<:NRMJumpAggregation})
+    (:ma_jumps, :rates, :affects!, :save_positions, :dependencies)
+end
+
+############################# Required Functions ##############################
 # creating the JumpAggregation structure (function wrapper-based constant jumps)
 function aggregate(aggregator::NRM, u, p, t, end_time, constant_jumps,
-                   ma_jumps, save_positions, rng; kwargs...)
+        ma_jumps, save_positions; kwargs...)
 
     # handle constant jumps using function wrappers
     rates, affects! = get_jump_info_fwrappers(u, p, t, constant_jumps)
 
     build_jump_aggregation(NRMJumpAggregation, u, p, t, end_time, ma_jumps,
-                           rates, affects!, save_positions, rng; num_specs = length(u),
-                           kwargs...)
+        rates, affects!, save_positions; kwargs...)
 end
 
 # set up a new simulation and calculate the first jump / jump time
-function initialize!(p::NRMJumpAggregation, integrator, u, params, t)
+function initialize!(p::NRMJumpAggregation, integrator, u, params, t::Number)
     p.end_time = integrator.sol.prob.tspan[2]
-    fill_rates_and_get_times!(p, u, params, t)
+    fill_scaled_rates!(p.maj_rates, p.ma_jumps, params)
+    rng = get_rng(integrator)
+    fill_rates_and_get_times!(p, u, params, t, rng)
     generate_jumps!(p, integrator, u, params, t)
     nothing
 end
 
 # execute one jump, changing the system state
-function execute_jumps!(p::NRMJumpAggregation, integrator, u, params, t)
+function execute_jumps!(p::NRMJumpAggregation, integrator, u, params, t, affects!)
     # execute jump
-    u = update_state!(p, integrator, u)
+    u = update_state!(p, integrator, u, affects!)
 
     # update current jump rates and times
-    update_dependent_rates!(p, u, params, t)
+    rng = get_rng(integrator)
+    @inbounds dep_rxs = dependents(p.dependencies.dep_graph, p.next_jump)
+    update_dependent_rates!(p, dep_rxs, p.next_jump, u, params, t, rng)
     nothing
 end
 
@@ -84,10 +81,11 @@ end
 
 ######################## SSA specific helper routines ########################
 
-# recalculate jump rates for jumps that depend on the just executed jump (p.next_jump)
-function update_dependent_rates!(p::NRMJumpAggregation, u, params, t)
-    @inbounds dep_rxs = p.dep_gr[p.next_jump]
-    @unpack cur_rates, rates, ma_jumps = p
+# recalculate the rates and times of the jumps in dep_rxs, e.g. the jumps that depend on
+# executed_jump, the jump just executed (0 if none), which gets a new time
+function update_dependent_rates!(p::NRMJumpAggregation, dep_rxs, executed_jump, u, params,
+        t, rng)
+    (; cur_rates, rates, ma_jumps) = p
     num_majumps = get_num_majumps(ma_jumps)
 
     @inbounds for rx in dep_rxs
@@ -95,10 +93,10 @@ function update_dependent_rates!(p::NRMJumpAggregation, u, params, t)
 
         # update the jump rate
         @inbounds cur_rates[rx] = calculate_jump_rate(ma_jumps, num_majumps, rates, u,
-                                                      params, t, rx)
+            params, t, rx, p.maj_rates)
 
         # calculate new jump times for dependent jumps
-        if rx != p.next_jump && oldrate > zero(oldrate)
+        if rx != executed_jump && oldrate > zero(oldrate)
             if cur_rates[rx] > zero(eltype(cur_rates))
                 update!(p.pq, rx, t + oldrate / cur_rates[rx] * (p.pq[rx] - t))
             else
@@ -106,7 +104,7 @@ function update_dependent_rates!(p::NRMJumpAggregation, u, params, t)
             end
         else
             if cur_rates[rx] > zero(eltype(cur_rates))
-                update!(p.pq, rx, t + randexp(p.rng) / cur_rates[rx])
+                update!(p.pq, rx, t + randexp(rng) / cur_rates[rx])
             else
                 update!(p.pq, rx, typemax(t))
             end
@@ -115,16 +113,17 @@ function update_dependent_rates!(p::NRMJumpAggregation, u, params, t)
     nothing
 end
 
-# reevaulate all rates, recalculate all jump times, and reinit the priority queue
-function fill_rates_and_get_times!(p::NRMJumpAggregation, u, params, t)
+# reevaluate all rates, recalculate all jump times, and reinit the priority queue
+function fill_rates_and_get_times!(p::NRMJumpAggregation, u, params, t, rng)
 
     # mass action jumps
     majumps = p.ma_jumps
     cur_rates = p.cur_rates
     pqdata = Vector{typeof(t)}(undef, length(cur_rates))
+    maj_rates = p.maj_rates
     @inbounds for i in 1:get_num_majumps(majumps)
-        cur_rates[i] = evalrxrate(u, i, majumps)
-        pqdata[i] = t + randexp(p.rng) / cur_rates[i]
+        cur_rates[i] = evalrxrate(u, i, majumps, maj_rates)
+        pqdata[i] = t + randexp(rng) / cur_rates[i]
     end
 
     # constant rates
@@ -132,7 +131,7 @@ function fill_rates_and_get_times!(p::NRMJumpAggregation, u, params, t)
     idx = get_num_majumps(majumps) + 1
     @inbounds for rate in rates
         cur_rates[idx] = rate(u, params, t)
-        pqdata[idx] = t + randexp(p.rng) / cur_rates[idx]
+        pqdata[idx] = t + randexp(rng) / cur_rates[idx]
         idx += 1
     end
 

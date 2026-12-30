@@ -1,4 +1,4 @@
-using JumpProcesses, DiffEqBase
+using JumpProcesses, DiffEqBase, SciMLBase
 using Test, LinearAlgebra
 using StableRNGs
 rng = StableRNG(12345)
@@ -8,11 +8,11 @@ Nsims = 1e4
 # ABC model A + B <--> C
 reactstoch = [
     [1 => 1, 2 => 1],
-    [3 => 1],
+    [3 => 1]
 ]
 netstoch = [
     [1 => -1, 2 => -1, 3 => 1],
-    [1 => 1, 2 => 1, 3 => -1],
+    [1 => 1, 2 => 1, 3 => -1]
 ]
 rates = [0.1, 1.0]
 u0 = [500, 500, 0]
@@ -20,10 +20,10 @@ tspan = (0.0, 5.0)
 prob = DiscreteProblem(u0, tspan, rates)
 majumps = MassActionJump(rates, reactstoch, netstoch)
 
-function getmean(jprob, Nsims)
+function getmean(jprob, Nsims; rng = nothing)
     Amean = 0
     for i in 1:Nsims
-        sol = solve(jprob, SSAStepper())
+        sol = solve(jprob, SSAStepper(); rng)
         Amean += sol[1, end]
     end
     Amean /= Nsims
@@ -45,11 +45,10 @@ function mastereqmean(u, rates)
 end
 mastereq_mean = mastereqmean(u0, rates)
 
-algs = JumpProcesses.JUMP_AGGREGATORS
+algs = (JumpProcesses.JUMP_AGGREGATORS..., JumpProcesses.NullAggregator())
 relative_tolerance = 0.01
 for alg in algs
-    local jprob = JumpProblem(prob, alg, majumps, save_positions = (false, false),
-                              rng = rng)
-    local Amean = getmean(jprob, Nsims)
+    local jprob = JumpProblem(prob, alg, majumps, save_positions = (false, false))
+    local Amean = getmean(jprob, Nsims; rng)
     @test abs(Amean - mastereq_mean) / mastereq_mean < relative_tolerance
 end

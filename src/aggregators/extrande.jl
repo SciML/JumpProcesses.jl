@@ -1,4 +1,4 @@
-mutable struct ExtrandeJumpAggregation{T, S, F1, F2, RNG} <: AbstractSSAJumpAggregator
+mutable struct ExtrandeJumpAggregation{T, S, F} <: AbstractSSAJumpAggregator{T, S, F, Any}
     next_jump::Int
     prev_jump::Int
     next_jump_time::T
@@ -6,27 +6,31 @@ mutable struct ExtrandeJumpAggregation{T, S, F1, F2, RNG} <: AbstractSSAJumpAggr
     cur_rates::Vector{T}
     sum_rate::T
     ma_jumps::S
-    rates::F1
-    affects!::F2
-    upper_rates::F1
-    rateintervals::F1
+    maj_rates::Vector{T}
+    rates::F
+    affects!::Any
+    upper_rates::F
+    rateintervals::F
     save_positions::Tuple{Bool, Bool}
-    rng::RNG
 end
 
 function ExtrandeJumpAggregation(
-        nj, njt, et, crs, sr, maj, rates, affects!, save_positions,
-        rng; upper_rates, rateintervals, kwargs...
+        nj, njt, et, crs, sr, maj, rates, affects!, save_positions;
+        maj_rates, upper_rates, rateintervals, kwargs...
     )
     return ExtrandeJumpAggregation(
-        nj, nj, njt, et, crs, sr, maj, rates, affects!,
-        upper_rates, rateintervals, save_positions, rng
+        nj, nj, njt, et, crs, sr, maj, maj_rates, rates, affects!,
+        upper_rates, rateintervals, save_positions
     )
 end
 
+function shared_fields(::Type{<:ExtrandeJumpAggregation})
+    return (:ma_jumps, :rates, :affects!, :upper_rates, :rateintervals, :save_positions)
+end
+
 function aggregate(
-        ::Extrande, u, p, t, end_time, constant_jumps, ma_jumps, save_positions,
-        rng; variable_jumps = (), kwargs...
+        ::Extrande, u, p, t, end_time, constant_jumps, ma_jumps, save_positions;
+        variable_jumps = (), kwargs...
     )
     rates, affects! = get_jump_info_fwrappers(u, p, t, (constant_jumps..., variable_jumps...))
     RateWrapper = eltype(rates)
@@ -34,28 +38,30 @@ function aggregate(
     rateintervals = RateWrapper[j.rateinterval for j in variable_jumps]
     return build_jump_aggregation(
         ExtrandeJumpAggregation, u, p, t, end_time, ma_jumps, rates,
-        affects!, save_positions, rng; upper_rates, rateintervals, kwargs...
+        affects!, save_positions; upper_rates, rateintervals, kwargs...
     )
 end
 
-function initialize!(p::ExtrandeJumpAggregation, integrator, u, params, t)
+function initialize!(p::ExtrandeJumpAggregation, integrator, u, params, t::Number)
     p.end_time = integrator.sol.prob.tspan[2]
+    fill_scaled_rates!(p.maj_rates, p.ma_jumps, params)
     generate_jumps!(p, integrator, u, params, t)
     return nothing
 end
 
-@inline function execute_jumps!(p::ExtrandeJumpAggregation, integrator, u, params, t)
-    update_state!(p, integrator, u)
+@inline function execute_jumps!(p::ExtrandeJumpAggregation, integrator, u, params, t, affects!)
+    update_state!(p, integrator, u, affects!)
     return nothing
 end
 
 function generate_jumps!(p::ExtrandeJumpAggregation, integrator, u, params, t)
-    (; cur_rates, ma_jumps, rates, upper_rates, rateintervals, end_time, rng) = p
-    nma = get_num_majumps(ma_jumps)
+    (; cur_rates, ma_jumps, maj_rates, rates, upper_rates, rateintervals, end_time) = p
+    rng = get_rng(integrator)
+    nma = length(maj_rates)
     nconstant = length(rates) - length(upper_rates)
     fixed_rate = zero(t)
     @inbounds for i in 1:nma
-        fixed_rate += evalrxrate(u, i, ma_jumps)
+        fixed_rate += evalrxrate(u, i, ma_jumps, maj_rates)
         cur_rates[i] = fixed_rate
     end
     @inbounds for i in 1:nconstant

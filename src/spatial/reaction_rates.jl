@@ -4,15 +4,28 @@ A file with structs and functions for sampling reactions and updating reaction r
 
 ### spatial rx rates ###
 struct RxRates{F, M}
-    "rx_rates[i,j] is rate of reaction i at site j"
+    """
+    rx_rates[i,j] is rate of reaction i at site j
+    """
     rates::Matrix{F}
 
-    "rx_rates_sum[j] is sum of reaction rates at site j"
+    """
+    rx_rates_sum[j] is sum of reaction rates at site j
+    """
     sum_rates::Vector{F}
 
-    "AbstractMassActionJump"
+    """
+    AbstractMassActionJump
+    """
     ma_jumps::M
+
+    """
+    working copy of scaled mass action jump rates
+    """
+    maj_rates::Vector{F}
 end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:RxRates}) = (:ma_jumps,)
 
 """
     RxRates(num_sites::Int, ma_jumps::M) where {M}
@@ -22,7 +35,8 @@ initializes RxRates with zero rates
 function RxRates(num_sites::Int, ma_jumps::M) where {M}
     numrxjumps = get_num_majumps(ma_jumps)
     rates = zeros(Float64, numrxjumps, num_sites)
-    RxRates{Float64, M}(rates, vec(sum(rates, dims = 1)), ma_jumps)
+    maj_rates = Vector{Float64}(undef, numrxjumps)
+    RxRates{Float64, M}(rates, vec(sum(rates, dims = 1)), ma_jumps, maj_rates)
 end
 
 num_rxs(rx_rates::RxRates) = get_num_majumps(rx_rates.ma_jumps)
@@ -52,21 +66,20 @@ end
 
 update rates of all reactions in rxs at site
 """
-function update_rx_rates!(rx_rates::RxRates{F, M}, rxs, u,
-                          site) where {F, M <: MassActionJump}
+function update_rx_rates!(rx_rates::RxRates, rxs, u::AbstractMatrix, integrator,
+        site)
     ma_jumps = rx_rates.ma_jumps
+    maj_rates = rx_rates.maj_rates
     @inbounds for rx in rxs
-        set_rx_rate_at_site!(rx_rates, site, rx,
-                             evalrxrate((@view u[:, site]), rx, ma_jumps))
+        rate = eval_massaction_rate(u, rx, ma_jumps, site, maj_rates)
+        set_rx_rate_at_site!(rx_rates, site, rx, rate)
     end
 end
 
-function update_rx_rates!(rx_rates::RxRates{F, M}, rxs, u,
-                          site) where {F, M <: SpatialMassActionJump}
-    ma_jumps = rx_rates.ma_jumps
-    @inbounds for rx in rxs
-        set_rx_rate_at_site!(rx_rates, site, rx, evalrxrate(u, rx, ma_jumps, site))
-    end
+function update_rx_rates!(rx_rates::RxRates, rxs, integrator,
+        site)
+    u = integrator.u
+    update_rx_rates!(rx_rates, rxs, u, integrator, site)
 end
 
 """
@@ -76,7 +89,7 @@ sample a reaction at site, return reaction index
 """
 function sample_rx_at_site(rx_rates::RxRates, site, rng)
     linear_search((@view rx_rates.rates[:, site]),
-                  rand(rng) * total_site_rx_rate(rx_rates, site))
+        rand(rng) * total_site_rx_rate(rx_rates, site))
 end
 
 # helper functions
@@ -90,4 +103,13 @@ end
 function Base.show(io::IO, ::MIME"text/plain", rx_rates::RxRates)
     num_rxs, num_sites = size(rx_rates.rates)
     println(io, "RxRates with $num_rxs reactions and $num_sites sites")
+end
+
+function eval_massaction_rate(
+        u, rx, ma_jumps::M, site, maj_rates) where {M <: SpatialMassActionJump}
+    evalrxrate(u, rx, ma_jumps, site)
+end
+function eval_massaction_rate(
+        u, rx, ma_jumps::M, site, maj_rates) where {M <: MassActionJump}
+    evalrxrate((@view u[:, site]), rx, ma_jumps, maj_rates)
 end

@@ -438,6 +438,28 @@ end
     @test_throws BoundsError solve(bad_jp, alg; seed = 1234)
 end
 
+@testset "Adaptive tau-leaping rejected minimum step" begin
+    decay = MassActionJump([10.0], [[1 => 1]], [[1 => -1]])
+    prob = JumpProblem(DiscreteProblem([1], (0.0, 1.0)), PureLeaping(), decay)
+    alg = SimpleAdaptiveTauLeaping()
+
+    # The forced unit Poisson leap consumes more than the single available particle.
+    sol = solve(prob, alg; seed = 1234, dtmin = 1.0)
+    @test sol.retcode == ReturnCode.DtLessThanMin
+    @test sol.t == [0.0]
+    @test sol.u == [[1]]
+
+    sol = solve(prob, alg; seed = 1234, dtmin = 1.0, save_start = false)
+    @test sol.retcode == ReturnCode.DtLessThanMin
+    @test sol.t == [0.0]
+    @test sol.u == [[1]]
+
+    completed = solve(prob, alg; seed = 1234)
+    @test completed.retcode == ReturnCode.Success
+    @test completed.t[end] == 1.0
+    @test completed.u[end] == [0]
+end
+
 # Test PureLeaping aggregator functionality
 @testset "SimpleAdaptiveTauLeaping stiffness detection" begin
     # SEIR has 3 reactions but 4 species, so the Jacobian of the propensities is
@@ -573,6 +595,45 @@ end
 end
 
 # Test that saveat/save_start/save_end control which times are stored in solutions
+@testset "Tau-leaping endpoint-only saving" begin
+    tspan = (0.0, 1.0)
+    prob = DiscreteProblem([100], tspan)
+    decay = MassActionJump([0.1], [[1 => 1]], [[1 => -1]])
+    mass_action = JumpProblem(prob, PureLeaping(), decay)
+    rate! = (out, u, p, t) -> (out[1] = 1.0)
+    update! = (out, u, p, t, counts, mark) -> (out[1] = counts[1])
+    regular = JumpProblem(prob, PureLeaping(), RegularJump(rate!, update!, 1))
+
+    setups = (
+        (regular, SimpleTauLeaping(), (; dt = 0.25)),
+        (mass_action, SimpleExplicitTauLeaping(), (;)),
+        (mass_action, SimpleAdaptiveTauLeaping(), (;)),
+        (mass_action, SimpleImplicitTauLeaping(), (;)),
+        (mass_action, SimpleTrapezoidalLeaping(), (;)),
+    )
+    for (jump_prob, alg, kwargs) in setups
+        @testset "$alg" begin
+            every_step = solve(jump_prob, alg; kwargs..., seed = 1234)
+            @test length(every_step.t) > 2
+
+            numeric = solve(jump_prob, alg; kwargs..., seed = 1234, saveat = last(tspan))
+            @test numeric.t == collect(tspan)
+            @test numeric.u == every_step.u[[1, end]]
+
+            collection = solve(jump_prob, alg; kwargs..., seed = 1234, saveat = [last(tspan)])
+            @test collection.t == [last(tspan)]
+            @test collection.u == every_step.u[[end]]
+
+            disabled = solve(
+                jump_prob, alg; kwargs..., seed = 1234,
+                saveat = last(tspan), save_start = false, save_end = false
+            )
+            @test isempty(disabled.t)
+            @test isempty(disabled.u)
+        end
+    end
+end
+
 @testset "Saving Controls" begin
     # Simple birth process for testing SSAStepper save behavior
     birth_rate(u, p, t) = 1.0

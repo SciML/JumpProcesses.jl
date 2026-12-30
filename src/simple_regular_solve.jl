@@ -298,7 +298,8 @@ Process `saveat` into a sorted vector of strictly interior save times (excluding
 both `tspan` endpoints), and resolve `save_start`/`save_end` defaults following
 OrdinaryDiffEq conventions.
 
-Endpoint saving is controlled purely by the returned `save_start`/`save_end`
+A missing or empty schedule saves each step. Endpoint saving is controlled by
+the returned `save_start`/`save_end`
 flags. When the user passes `nothing` for these, defaults are:
 
   - No saveat or saveat is a Number: `true` for both.
@@ -308,10 +309,12 @@ function _process_saveat(saveat, tspan, save_start, save_end)
     t0, tf = tspan
     if isnothing(saveat)
         saveat_vec = Vector{typeof(t0)}()
+        save_everystep = true
         _save_start = something(save_start, true)
         _save_end = something(save_end, true)
     elseif saveat isa Number
         saveat_vec = collect((t0 + saveat):saveat:tf)
+        save_everystep = false
         if !isempty(saveat_vec) && last(saveat_vec) == tf
             pop!(saveat_vec)
         end
@@ -319,13 +322,14 @@ function _process_saveat(saveat, tspan, save_start, save_end)
         _save_end = something(save_end, true)
     else
         saveat_vec = sort!(collect(saveat))
+        save_everystep = isempty(saveat_vec)
         _save_start = something(save_start, insorted(t0, saveat_vec))
         _save_end = something(save_end, insorted(tf, saveat_vec))
         lo = searchsortedlast(saveat_vec, t0) + 1
         hi = searchsortedfirst(saveat_vec, tf) - 1
         saveat_vec = saveat_vec[lo:hi]
     end
-    return saveat_vec, _save_start, _save_end
+    return saveat_vec, _save_start, _save_end, save_everystep
 end
 
 function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleTauLeaping;
@@ -356,7 +360,8 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleTauLeaping;
 
     n = Int((tspan[2] - tspan[1]) / dt) + 1
 
-    saveat_times, save_start, save_end = _process_saveat(saveat, tspan, save_start, save_end)
+    saveat_times, save_start, save_end, save_everystep =
+        _process_saveat(saveat, tspan, save_start, save_end)
 
     if save_start
         usave = [copy(u0)]
@@ -382,7 +387,7 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleTauLeaping;
         u_new .= du .+ uprev
 
         # Save logic — only allocate (via copy) when actually saving
-        if isempty(saveat_times)
+        if save_everystep
             push!(usave, copy(u_new))
             push!(tsave, t_new)
         else
@@ -608,7 +613,8 @@ function simple_explicit_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, rng,
         rate, c, rows, max_hor, max_stoich, numjumps, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective, maj,
-        save_end)
+        save_end, save_everystep
+    )
     save_idx = 1
 
     while t_current < t_end
@@ -651,8 +657,8 @@ function simple_explicit_tau_leaping_loop!(
         end
         t_new = t_current + tau
 
-        # Save state if at a saveat time or if saveat is empty
-        if isempty(saveat_times) ||
+        # Save state at a requested time or when saving every step
+        if save_everystep ||
            (save_idx <= length(saveat_times) && t_new >= saveat_times[save_idx])
             push!(usave, copy(u_new))
             push!(tsave, t_new)
@@ -698,7 +704,8 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleExplicitTauLeaping;
     u0 = copy(prob.u0)
     p = prob.p
 
-    saveat_times, save_start, save_end = _process_saveat(saveat, tspan, save_start, save_end)
+    saveat_times, save_start, save_end, save_everystep =
+        _process_saveat(saveat, tspan, save_start, save_end)
 
     # Initialize current state and saved history
     u_current = copy(u0)
@@ -729,7 +736,8 @@ function DiffEqBase.solve(jump_prob::JumpProblem, alg::SimpleExplicitTauLeaping;
         prob, alg, u_current, u_new, t_current, t_end, p, _rng,
         rate, c, rows, max_hor, max_stoich, numjumps, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective, maj,
-        save_end)
+        save_end, save_everystep
+    )
 
     sol = SciMLBase.build_solution(prob, alg, tsave, usave,
         calculate_error = false, retcode = ReturnCode.Success,
@@ -780,7 +788,7 @@ function simple_implicit_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, rng,
         rate, nu, hor, max_hor, max_stoich, numjumps, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_current, maj,
-        save_end
+        save_end, save_everystep
 )
     save_idx = 1
 
@@ -844,7 +852,7 @@ function simple_implicit_tau_leaping_loop!(
         end
         t_new = t_current + tau
 
-        if isempty(saveat_times) ||
+        if save_everystep ||
            (save_idx <= length(saveat_times) && t_new >= saveat_times[save_idx])
             push!(usave, copy(u_new))
             push!(tsave, t_new)
@@ -891,7 +899,8 @@ function DiffEqBase.solve(
     u0 = copy(prob.u0)
     p = prob.p
 
-    saveat_times, save_start, save_end = _process_saveat(saveat, tspan, save_start, save_end)
+    saveat_times, save_start, save_end, save_everystep =
+        _process_saveat(saveat, tspan, save_start, save_end)
 
     u_current = copy(u0)
     u_new = similar(u0)
@@ -926,7 +935,7 @@ function DiffEqBase.solve(
         prob, alg, u_current, u_new, t_current, t_end, p, _rng,
         rate, nu, hor, max_hor, max_stoich, numjumps, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_current, maj,
-        save_end
+        save_end, save_everystep
     )
 
     sol = SciMLBase.build_solution(
@@ -1024,9 +1033,10 @@ function simple_adaptive_tau_leaping_loop!(
         rate, rows, hor, max_hor, max_stoich, numjumps, numspecies, epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective,
         rate_current, maj, implicit_alg, eigenvalue_check, stiffness_ratio_threshold,
-        implicit_epsilon_factor, save_end
+        implicit_epsilon_factor, save_end, save_everystep
 )
     save_idx = 1
+    retcode = ReturnCode.Success
     # Eigenvalue detection needs the dense matrix even before a branch is selected.
     T = eltype(rate_cache)
     nu = eigenvalue_check ? dense_tau_stoichiometry(T, rows, numjumps) : nothing
@@ -1107,14 +1117,17 @@ function simple_adaptive_tau_leaping_loop!(
         u_new .= u_current .+ du
         if any(<(0), u_new)
             # Halve tau to avoid negative populations, as per Cao et al. (2006), Section 3.3
-            tau <= dtmin && break
+            if tau <= dtmin
+                retcode = ReturnCode.DtLessThanMin
+                break
+            end
             use_implicit && (tau_cap = tau / 2)
             continue
         end
         t_new = t_current + tau
 
-        # Save state if at a saveat time or if saveat is empty
-        if isempty(saveat_times) ||
+        # Save state at a requested time or when saving every step
+        if save_everystep ||
            (save_idx <= length(saveat_times) && t_new >= saveat_times[save_idx])
             push!(usave, copy(u_new))
             push!(tsave, t_new)
@@ -1128,12 +1141,12 @@ function simple_adaptive_tau_leaping_loop!(
         tau_cap = typemax(typeof(t_current))  # release the bound after a good step
     end
 
-    # Save endpoint if requested and not already saved
-    if save_end && (isempty(tsave) || tsave[end] != t_end)
+    endpoint = retcode == ReturnCode.Success ? t_end : t_current
+    if save_end && (isempty(tsave) || tsave[end] != endpoint)
         push!(usave, copy(u_current))
-        push!(tsave, t_end)
+        push!(tsave, endpoint)
     end
-    return nothing
+    return retcode
 end
 
 function DiffEqBase.solve(
@@ -1161,7 +1174,8 @@ function DiffEqBase.solve(
     u0 = copy(prob.u0)
     p = prob.p
 
-    saveat_times, save_start, save_end = _process_saveat(saveat, tspan, save_start, save_end)
+    saveat_times, save_start, save_end, save_everystep =
+        _process_saveat(saveat, tspan, save_start, save_end)
 
     # Initialize current state and saved history
     u_current = copy(u0)
@@ -1190,17 +1204,17 @@ function DiffEqBase.solve(
         reactant_stoch, hor, numspecies, numjumps
     )
 
-    simple_adaptive_tau_leaping_loop!(
+    retcode = simple_adaptive_tau_leaping_loop!(
         prob, alg, u_current, u_new, t_current, t_end, p, _rng,
         rate, rows, hor, max_hor, max_stoich, numjumps, numspecies, alg.epsilon,
         dtmin, saveat_times, usave, tsave, du, counts, rate_cache, rate_effective,
         rate_current, maj, alg.implicit_alg, alg.eigenvalue_check,
-        alg.stiffness_ratio_threshold, alg.implicit_epsilon_factor, save_end
+        alg.stiffness_ratio_threshold, alg.implicit_epsilon_factor, save_end, save_everystep
     )
 
     sol = SciMLBase.build_solution(
         prob, alg, tsave, usave,
-        calculate_error = false, retcode = ReturnCode.Success,
+        calculate_error = false, retcode = retcode,
         interp = SciMLBase.ConstantInterpolation(tsave, usave)
     )
     return sol

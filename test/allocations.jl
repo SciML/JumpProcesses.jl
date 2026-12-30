@@ -11,12 +11,14 @@ function solve_allocations(jprob, rng)
     end)
 end
 
-function solve_bytes(jprob, stepper)
-    return fetch(Threads.@spawn begin
-        solve(jprob, stepper; rng = StableRNG(1234))
-        solve(jprob, stepper; rng = StableRNG(1234))
-        @allocated solve(jprob, stepper; rng = StableRNG(1234))
-    end)
+function solve_bytes(jprob, stepper; kwargs...)
+    return fetch(
+        Threads.@spawn begin
+            solve(jprob, stepper; rng = StableRNG(1234), kwargs...)
+            solve(jprob, stepper; rng = StableRNG(1234), kwargs...)
+            @allocated solve(jprob, stepper; rng = StableRNG(1234), kwargs...)
+        end
+    )
 end
 
 # tests for https://github.com/SciML/JumpProcesses.jl/issues/305
@@ -262,11 +264,20 @@ end
     reactants = [[i => 1] for i in 1:n]
     net = [[i => -1, mod1(i + 1, n) => 1] for i in 1:n]
     prob = DiscreteProblem(fill(100, n), (0.0, 0.01))
-    jprob = JumpProblem(prob, PureLeaping(), MassActionJump(rates, reactants, net))
+    jump = MassActionJump(rates, reactants, net)
+    jprob = JumpProblem(prob, PureLeaping(), jump)
 
     # This positive-rate network takes one explicit step without needing a dense matrix.
     @test solve_bytes(jprob, SimpleAdaptiveTauLeaping()) <
         n * length(rates) * sizeof(Float64)
+
+    # Saving a fixed number of states exposes allocations that grow with step count.
+    long_prob = DiscreteProblem(fill(100, n), (0.0, 1000.0))
+    long_jprob = JumpProblem(long_prob, PureLeaping(), jump)
+    @test solve_bytes(
+        long_jprob, SimpleAdaptiveTauLeaping(epsilon = 0.02);
+        saveat = [500.0, 1000.0]
+    ) < n * length(rates) * sizeof(Float64)
 end
 
 nothing

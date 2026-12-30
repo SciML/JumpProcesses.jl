@@ -350,8 +350,7 @@ struct VariableRateJump{R, F, R2, R3, R4, I, T, T2} <: AbstractJump
     interval `t` to `t + rateinterval(u, p, t)` at time `t` given state `u` and parameters
     `p`. This bound must rigorously hold during the time interval as long as another
     `ConstantRateJump`, `MassActionJump`, or *bounded* `VariableRateJump` has not been
-    sampled. When using aggregators that support bounded `VariableRateJump`s, currently only
-    `Coevolve`, providing a lower-bound can lead to improved performance.
+    sampled. `Coevolve` can use this lower bound to avoid some rate evaluations.
     """
     lrate::R2
     """

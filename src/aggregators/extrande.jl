@@ -17,7 +17,7 @@ end
 function ExtrandeJumpAggregation(
         nj, njt, et, crs, sr, maj, rates, affects!, save_positions;
         maj_rates, upper_rates, rateintervals, kwargs...
-    )
+)
     return ExtrandeJumpAggregation(
         nj, nj, njt, et, crs, sr, maj, maj_rates, rates, affects!,
         upper_rates, rateintervals, save_positions
@@ -31,8 +31,9 @@ end
 function aggregate(
         ::Extrande, u, p, t, end_time, constant_jumps, ma_jumps, save_positions;
         variable_jumps = (), kwargs...
-    )
-    rates, affects! = get_jump_info_fwrappers(u, p, t, (constant_jumps..., variable_jumps...))
+)
+    rates, affects! = get_jump_info_fwrappers(u, p, t, (
+        constant_jumps..., variable_jumps...))
     RateWrapper = eltype(rates)
     upper_rates = RateWrapper[j.urate for j in variable_jumps]
     rateintervals = RateWrapper[j.rateinterval for j in variable_jumps]
@@ -49,7 +50,8 @@ function initialize!(p::ExtrandeJumpAggregation, integrator, u, params, t::Numbe
     return nothing
 end
 
-@inline function execute_jumps!(p::ExtrandeJumpAggregation, integrator, u, params, t, affects!)
+@inline function execute_jumps!(
+        p::ExtrandeJumpAggregation, integrator, u, params, t, affects!)
     update_state!(p, integrator, u, affects!)
     return nothing
 end

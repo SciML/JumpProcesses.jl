@@ -1,10 +1,3 @@
-# Define the aggregator. 
-struct Extrande <: AbstractAggregatorAlgorithm end
-
-"""
-Extrande sampling method for jumps with defined rate bounds.
-"""
-
 nullaffect!(integrator) = nothing
 const NullAffectJump = ConstantRateJump((u, p, t) -> 0.0, nullaffect!)
 
@@ -78,7 +71,7 @@ end
         new_rate = evalrxrate(u, i, majumps)
         cur_rates[i] = add_fast(new_rate, prev_rate)
         prev_rate = cur_rates[i]
-        Bmax += prev_rate
+        Bmax += new_rate
     end
 
     # Calculate the total rate bound and the largest common validity window.

@@ -121,8 +121,8 @@ for hop_rates in hop_rates_structs
             target_propensities[target] = sum([hop_constants[species, site][i]
                                                for species in 1:num_species])
         end
-        statistical_test(hop_rates, spec_propensities, target_propensities, num_species, u,
-            site, g, rng, rel_tol)
+        statistical_test(hop_rates, spec_propensities, target_propensities,
+            num_species, u, site, g, rng, rel_tol)
     end
 end
 test_reset(hop_rates, num_nodes)
@@ -153,8 +153,8 @@ for hop_rates in hop_rates_structs
                                                site_hop_constants[site][i]
                                                for species in 1:num_species])
         end
-        statistical_test(hop_rates, spec_propensities, target_propensities, num_species, u,
-            site, g, rng, rel_tol)
+        statistical_test(hop_rates, spec_propensities, target_propensities,
+            num_species, u, site, g, rng, rel_tol)
     end
 end
 test_reset(hop_rates, num_nodes)
@@ -185,8 +185,8 @@ for hop_rates in hop_rates_structs
                                                site_hop_constants[site][i]
                                                for species in 1:num_species])
         end
-        statistical_test(hop_rates, spec_propensities, target_propensities, num_species, u,
-            site, g, rng, rel_tol)
+        statistical_test(hop_rates, spec_propensities, target_propensities,
+            num_species, u, site, g, rng, rel_tol)
     end
 end
 test_reset(hop_rates, num_nodes)

@@ -1,4 +1,4 @@
-# [Temporal Point Processes (TPP) with JumpProcesses and PointProcesses] (@id tpp_advanced)
+# [Temporal Point Processes (TPP) with JumpProcesses and PointProcesses](@id tpp_advanced)
 
 JumpProcesses was initially developed to simulate the trajectory of jump
 processes. Therefore, those with a background in point process might find the
@@ -7,7 +7,7 @@ processes share many things in common, but diverge in scope. This tutorial will
 cover JumpProcesses from the perspective of point process theory.
 
 In this application tutorial, we show how to interface JumpProcesses and the
-[PointProcesses.jl](https://github.com/gdalle/PointProcesses.jl) library, and
+[PointProcesses.jl](https://github.com/JoseKling/PointProcesses.jl) library, and
 leverage this interface to then illustrate many different aspects usually
 discussed in point process theory. PointProcesses.jl offers an interface for
 defining marked temporal point processes (TPPs). We will show how to link
@@ -137,7 +137,7 @@ of points that we expect to see in the next marginal interval ``E[dNt(dt \times 
 Daley and Vere-Jones[^1].
 
 PointProcesses provides a convenient interface for keeping track of the history
-of a marked TPP called `History`.
+of a marked TPP called `History` (*note* this is just the definition in PointProcesses and not code that should be run as part of this tutorial):
 
 ```@example julia
 mutable struct History{M, T <: Real}
@@ -148,7 +148,7 @@ mutable struct History{M, T <: Real}
 end
 ```
 
-We define a method for resetting the history, which can be useful during simulation.
+We next define a method for resetting the history, which can be useful during simulation.
 
 ```@example tpp-advanced
 function reset!(h::History)
@@ -362,7 +362,8 @@ not need to evolve time incrementally by small deltas. The `SSAStepper` allow us
 to step through time one candidate at a time.
 
 ```@example tpp-advanced
-using OrdinaryDiffEq
+using OrdinaryDiffEqFunctionMap: FunctionMap
+using OrdinaryDiffEqRosenbrock: Rodas4P
 using Random
 
 function Base.rand(rng::AbstractRNG, pp::SciMLPointProcess)
@@ -387,10 +388,11 @@ function Base.rand(rng::AbstractRNG,
     out = Array{History, 1}(undef, n)
     p = params(pp)
     dprob = DiscreteProblem([0], tspan, p)
-    jprob = JumpProblem(dprob, Coevolve(), jumps...; dep_graph = pp.g, save_positions, rng)
+    dependencies = JumpDependencies(; dep_graph = pp.g)
+    jprob = JumpProblem(dprob, Coevolve(), jumps...; dependencies, save_positions)
     for i in 1:n
         params!(pp, p)
-        solve(jprob, SSAStepper())
+        solve(jprob, SSAStepper(); rng)
         out[i] = deepcopy(p.h)
     end
     return out
@@ -575,7 +577,7 @@ conditional intensity using an ODEProblem.
 function integrated_intensity(pp::SciMLPointProcess,
         t,
         h;
-        alg = nothing,
+        alg = Rodas4P(),
         saveat = [],
         save_positions = (true, true))
     p = params(pp)
@@ -831,11 +833,14 @@ outside the scope this tutorial.
 [^1]: D. J. Daley and D. Vere-Jones, An Introduction to the Theory of Point
     Processes: Volume I: Elementary Theory and Methods, Springer-Verlag
     (2003). doi:10.1007/b97277.
+
 [^2]: T., Björk, Point Processes and Jump Diffusions: An Introduction with
     Finance Applications, Cambridge University Press
     (2021). doi:10.1017/9781009002127.
+
 [^3]: F. B. Hanson, Applied Stochastic Processes and Control for
     Jump-Diffusions: Modeling, Analysis and Computation, Society for
     Industrial and Applied Mathematics (2007). doi:10.1137/1.9780898718638.
+
 [^4]: P. J. Laub, Y. Lee and T. Taimre, The Elements of Hawkes Processes,
     Springer International Publishing (2021). doi:10.1007/978-3-030-84639-8.

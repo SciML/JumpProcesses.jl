@@ -48,6 +48,14 @@ The Sorting Direct method. Often the fastest algorithm for smaller to moderate
 sized systems (tens of jumps), or systems where a few jumps occur much more
 frequently than others.
 
+The search order learned during a solve is kept in the problem's jump state and is not
+reset by `init`, so repeated solves of the same problem (including problems created with
+`remake`) start from the order learned so far. This speeds up many consecutive
+simulations. Sampling remains exact, but a given seed reproduces a trajectory only from
+the same learned order: for exact replay, solve a `deepcopy` of a problem that has never
+been solved. Ensemble results additionally depend on the seeds, batching, thread count,
+and ensemble algorithm.
+
 J. M. McCollum, G. D. Peterson, C. D. Cox, M. L. Simpson and N. F. Samatova, The
 sorting direct method for stochastic simulation of biochemical systems with
 varying reaction execution behavior, Computational Biology and Chemistry, 30
@@ -58,6 +66,8 @@ struct SortingDirect <: AbstractAggregatorAlgorithm end
 """
 The Rejection SSA method. One of the best methods for systems with hundreds to
 many thousands of jumps (along with `RSSACR`) and sparse dependency graphs.
+Requires an array state, such as a `Vector` or `SVector`; scalar states are not
+supported.
 
 V. H. Thanh, C. Priami and R. Zunino, Efficient rejection-based simulation of
 biochemical reactions with stochastic noise and delays, Journal of Chemical
@@ -71,7 +81,8 @@ struct RSSA <: AbstractAggregatorAlgorithm end
 
 """
 The Rejection SSA Composition-Rejection method. Often the best performer for
-systems with tens of thousands of jumps and sparse dependency graphs.
+systems with tens of thousands of jumps and sparse dependency graphs. Requires an
+array state, such as a `Vector` or `SVector`; scalar states are not supported.
 
 V. H. Thanh, R. Zunino, and C. Priami, Efficient constant-time complexity
 algorithm for stochastic simulation of large reaction networks, IEEE/ACM
@@ -138,13 +149,23 @@ evolution, Journal of Machine Learning Research 18(1), 1305–1353 (2017). doi:
 """
 struct Coevolve <: AbstractAggregatorAlgorithm end
 
+"""
+A constant-complexity NRM method. Stores next reaction times in a table with a specified bin width.
+
+Kevin R. Sanft and Hans G. Othmer, Constant-complexity stochastic simulation
+algorithm with optimal binning,  Journal of Chemical Physics 143, 074108
+(2015). doi: 10.1063/1.4928635.
+"""
+struct CCNRM <: AbstractAggregatorAlgorithm end
+
 # spatial methods
 
 """
 The Next Subvolume Method for spatial jump process simulations. Usually slower
 than `DirectCRDirect`. Uses an indexed priority queue tree structure to
 determine where on the grid/graph the next jump occurs, and then the `Direct`
-method to determine which jump at the given location occurs.
+method to determine which jump at the given location occurs. The state is a
+species × sites matrix, with `u[i, j]` the number of species `i` at site `j`.
 
 Elf, Johan and Ehrenberg, M, Spontaneous separation of bi-stable biochemical
 systems into spatial domains of opposite phases,Systems Biology, 1(2), 230-236
@@ -155,7 +176,8 @@ struct NSM <: AbstractAggregatorAlgorithm end
 """
 The Direct Composition-Rejection Direct method. Uses the `DirectCR` method to
 determine where on the grid/graph a jump occurs, and the `Direct` method to
-determine which jump occurs at the sampled location.
+determine which jump occurs at the sampled location. The state is a species × sites
+matrix, with `u[i, j]` the number of species `i` at site `j`.
 
 Kevin R. Sanft and Hans G. Othmer, Constant-complexity stochastic simulation
 algorithm with optimal binning,  Journal of Chemical Physics 143, 074108
@@ -163,25 +185,83 @@ algorithm with optimal binning,  Journal of Chemical Physics 143, 074108
 """
 struct DirectCRDirect <: AbstractAggregatorAlgorithm end
 
+"""
+The Direct Composition-Rejection Rejection-based SSA method. Uses the `DirectCR` method
+to determine where on the grid/graph a jump occurs, and the `RSSA` method, with bounds on
+the species counts, to determine which jump occurs at the sampled location. The state is a
+species × sites matrix, with `u[i, j]` the number of species `i` at site `j`.
+"""
 struct DirectCRRSSA <: AbstractAggregatorAlgorithm end
 
 const JUMP_AGGREGATORS = (Direct(), DirectFW(), DirectCR(), SortingDirect(), RSSA(), FRM(),
-    FRMFW(), NRM(), RSSACR(), RDirect(), Coevolve())
+    FRMFW(), NRM(), RSSACR(), RDirect(), Coevolve(), CCNRM())
 
 # For JumpProblem construction without an aggregator
 struct NullAggregator <: AbstractAggregatorAlgorithm end
 
 # true if aggregator requires a jump dependency graph
+"""
+    needs_depgraph(aggregator) -> Bool
+
+Return whether an aggregator requires a reaction dependency graph when building a
+[`JumpProblem`](@ref).
+
+## Arguments
+
+  - `aggregator`: An `AbstractAggregatorAlgorithm` value such as [`DirectCR`](@ref),
+    [`SortingDirect`](@ref), [`NRM`](@ref), [`CCNRM`](@ref), [`RDirect`](@ref), or
+    [`Coevolve`](@ref).
+
+## Returns
+
+  - `true` when the aggregator needs a dependency graph from each reaction to the
+    reactions whose propensities must be updated after it fires.
+  - `false` for aggregators that update all rates or otherwise do not use this graph.
+
+## Examples
+
+```julia
+using JumpProcesses
+
+needs_depgraph(Direct()) == false
+needs_depgraph(NRM()) == true
+```
+"""
 needs_depgraph(aggregator::AbstractAggregatorAlgorithm) = false
 needs_depgraph(aggregator::DirectCR) = true
 needs_depgraph(aggregator::SortingDirect) = true
 needs_depgraph(aggregator::NRM) = true
+needs_depgraph(aggregator::CCNRM) = true
 needs_depgraph(aggregator::RDirect) = true
 needs_depgraph(aggregator::Coevolve) = true
 
 # true if aggregator requires a map from solution variable to dependent jumps.
 # It is implicitly assumed these aggregators also require the reverse map, from
 # jumps to variables they update.
+"""
+    needs_vartojumps_map(aggregator) -> Bool
+
+Return whether an aggregator requires the species-to-reaction dependency map used by
+RSSA-style bracketing.
+
+## Arguments
+
+  - `aggregator`: An `AbstractAggregatorAlgorithm` value.
+
+## Returns
+
+  - `true` for [`RSSA`](@ref) and [`RSSACR`](@ref).
+  - `false` for other built-in aggregators.
+
+## Examples
+
+```julia
+using JumpProcesses
+
+needs_vartojumps_map(RSSA()) == true
+needs_vartojumps_map(Direct()) == false
+```
+"""
 needs_vartojumps_map(aggregator::AbstractAggregatorAlgorithm) = false
 needs_vartojumps_map(aggregator::RSSA) = true
 needs_vartojumps_map(aggregator::RSSACR) = true

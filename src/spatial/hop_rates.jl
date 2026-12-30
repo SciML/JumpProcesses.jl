@@ -125,15 +125,23 @@ end
 ############## hopping rates of form D_s ################
 
 struct HopRatesGraphDs{F} <: AbstractHopRates
-    "hopping_constants[i] is the hop constant of species i"
+    """
+    hopping_constants[i] is the hop constant of species i
+    """
     hopping_constants::Vector{F}
 
-    "rates[i,j] is total hopping rate of species i at site j"
+    """
+    rates[i,j] is total hopping rate of species i at site j
+    """
     rates::Matrix{F}
 
-    "sum_rates[j] is the sum of hopping rates at site j"
+    """
+    sum_rates[j] is the sum of hopping rates at site j
+    """
     sum_rates::Vector{F}
 end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:HopRatesGraphDs}) = (:hopping_constants,)
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGraphDs)
     num_specs, num_sites = size(hop_rates.rates)
@@ -165,15 +173,23 @@ end
 
 ############## hopping rates of form D_{s,i} ################
 struct HopRatesGraphDsi{F} <: AbstractHopRates
-    "hopping_constants[i,j] is the hop constant of species i at site j"
+    """
+    hopping_constants[i,j] is the hop constant of species i at site j
+    """
     hopping_constants::Matrix{F}
 
-    "rates[i,j] is total hopping rate of species i at site j"
+    """
+    rates[i,j] is total hopping rate of species i at site j
+    """
     rates::Matrix{F}
 
-    "sum_rates[j] is the sum of hopping rates at site j"
+    """
+    sum_rates[j] is the sum of hopping rates at site j
+    """
     sum_rates::Vector{F}
 end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:HopRatesGraphDsi}) = (:hopping_constants,)
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGraphDsi)
     num_specs, num_sites = size(hop_rates.rates)
@@ -205,15 +221,23 @@ end
 
 ############## hopping rates of form D_{s,i,j} ################
 struct HopRatesGraphDsij{F} <: AbstractHopRates
-    "hop_const_cumulative_sums[s,i] is the vector of cumulative sums of hopping constants of species s at site i"
+    """
+    hop_const_cumulative_sums[s,i] is the vector of cumulative sums of hopping constants of species s at site i
+    """
     hop_const_cumulative_sums::Matrix{Vector{F}}
 
-    "rates[s,i] is the total hopping rate of species s at site i"
+    """
+    rates[s,i] is the total hopping rate of species s at site i
+    """
     rates::Matrix{F}
 
-    "sum_rates[i] is the total hopping rate out of site i"
+    """
+    sum_rates[i] is the total hopping rate out of site i
+    """
     sum_rates::Vector{F}
 end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:HopRatesGraphDsij}) = (:hop_const_cumulative_sums,)
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGraphDsij)
     num_specs, num_sites = size(hop_rates.rates)
@@ -250,15 +274,23 @@ end
 Analogue of HopRatesGraphDsij, optimized for CartesianGrid
 """
 struct HopRatesGridDsij{F} <: AbstractHopRates
-    "hop_const_cumulative_sums[:,s,i] is the vector of cumulative sums of hopping constants of species s at site i. Out-of-bounds neighbors are treated as having zero propensity."
+    """
+    hop_const_cumulative_sums[:,s,i] is the vector of cumulative sums of hopping constants of species s at site i. Out-of-bounds neighbors are treated as having zero propensity.
+    """
     hop_const_cumulative_sums::Array{F, 3}
 
-    "rates[s,i] is the total hopping rate of species s at site i"
+    """
+    rates[s,i] is the total hopping rate of species s at site i
+    """
     rates::Matrix{F}
 
-    "sum_rates[i] is the total hopping rate out of site i"
+    """
+    sum_rates[i] is the total hopping rate out of site i
+    """
     sum_rates::Vector{F}
 end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:HopRatesGridDsij}) = (:hop_const_cumulative_sums,)
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGridDsij)
     num_specs, num_sites = size(hop_rates.rates)
@@ -303,21 +335,34 @@ end
 
 ############## hopping rates of form D_s * L_{i,j} ################
 struct HopRatesGraphDsLij{F} <: AbstractHopRates
-    "hopping constants of species -- D_s"
+    """
+    hopping constants of species -- D_s
+    """
     species_hop_constants::Vector{F}
 
-    "nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors"
+    """
+    nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors
+    """
     hop_const_cumulative_sums::Vector{Vector{F}}
 
-    "rates[s,i] is the total hopping rate of species s at site i"
+    """
+    rates[s,i] is the total hopping rate of species s at site i
+    """
     rates::Matrix{F}
 
-    "sum_rates[i] is the total hopping rate out of site i"
+    """
+    sum_rates[i] is the total hopping rate out of site i
+    """
     sum_rates::Vector{F}
+end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+function shared_fields(::Type{<:HopRatesGraphDsLij})
+    (:species_hop_constants, :hop_const_cumulative_sums)
 end
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGraphDsLij)
-    num_specs, num_sites = length(hop_rates.species_hop_constants),
+    num_specs,
+    num_sites = length(hop_rates.species_hop_constants),
     length(hop_rates.hop_const_cumulative_sums)
     println(io,
         "HopRates with $num_specs species and $num_sites sites. \nHopping constants of form D_s * L_{i,j} where s is species, i is source and j is destination.")
@@ -351,21 +396,34 @@ end
 
 ############## hopping rates of form D_s * L_{i,j} optimized for cartesian grid ################
 struct HopRatesGridDsLij{F} <: AbstractHopRates
-    "hopping constants of species -- D_s"
+    """
+    hopping constants of species -- D_s
+    """
     species_hop_constants::Vector{F}
 
-    "nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors"
+    """
+    nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors
+    """
     hop_const_cumulative_sums::Matrix{F}
 
-    "rates[s,i] is the total hopping rate of species s at site i"
+    """
+    rates[s,i] is the total hopping rate of species s at site i
+    """
     rates::Matrix{F}
 
-    "sum_rates[i] is the total hopping rate out of site i"
+    """
+    sum_rates[i] is the total hopping rate out of site i
+    """
     sum_rates::Vector{F}
+end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+function shared_fields(::Type{<:HopRatesGridDsLij})
+    (:species_hop_constants, :hop_const_cumulative_sums)
 end
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGridDsLij)
-    num_specs, num_sites = length(hop_rates.species_hop_constants),
+    num_specs,
+    num_sites = length(hop_rates.species_hop_constants),
     size(hop_rates.hop_const_cumulative_sums, 2)
     println(io,
         "HopRates with $num_specs species and $num_sites sites, optimized for CartesianGrid. \nHopping constants of form D_s * L_{i,j} where s is species, i is source and j is destination.")
@@ -404,17 +462,29 @@ end
 
 ############## hopping rates of form D_{s,i} * L_{i,j} ################
 struct HopRatesGraphDsiLij{F} <: AbstractHopRates
-    "hopping constants of species -- D_s"
+    """
+    hopping constants of species -- D_s
+    """
     species_hop_constants::Matrix{F}
 
-    "nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors"
+    """
+    nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors
+    """
     hop_const_cumulative_sums::Vector{Vector{F}}
 
-    "rates[s,i] is the total hopping rate of species s at site i"
+    """
+    rates[s,i] is the total hopping rate of species s at site i
+    """
     rates::Matrix{F}
 
-    "sum_rates[i] is the total hopping rate out of site i"
+    """
+    sum_rates[i] is the total hopping rate out of site i
+    """
     sum_rates::Vector{F}
+end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+function shared_fields(::Type{<:HopRatesGraphDsiLij})
+    (:species_hop_constants, :hop_const_cumulative_sums)
 end
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGraphDsiLij)
@@ -447,21 +517,34 @@ end
 
 ############## hopping rates of form D_{s,i} * L_{i,j} optimized for cartesian grid ################
 struct HopRatesGridDsiLij{F} <: AbstractHopRates
-    "hopping constants of species -- D_s"
+    """
+    hopping constants of species -- D_s
+    """
     species_hop_constants::Matrix{F}
 
-    "nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors"
+    """
+    nbs_cumulative[i] is the vector of cumulative sums of hopping constants from site i to its neighbors
+    """
     hop_const_cumulative_sums::Matrix{F}
 
-    "rates[s,i] is the total hopping rate of species s at site i"
+    """
+    rates[s,i] is the total hopping rate of species s at site i
+    """
     rates::Matrix{F}
 
-    "sum_rates[i] is the total hopping rate out of site i"
+    """
+    sum_rates[i] is the total hopping rate out of site i
+    """
     sum_rates::Vector{F}
+end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+function shared_fields(::Type{<:HopRatesGridDsiLij})
+    (:species_hop_constants, :hop_const_cumulative_sums)
 end
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGridDsiLij)
-    num_specs, num_sites = length(hop_rates.species_hop_constants),
+    num_specs,
+    num_sites = length(hop_rates.species_hop_constants),
     size(hop_rates.hop_const_cumulative_sums, 2)
     println(io,
         "HopRates with $num_specs species and $num_sites sites, optimized for CartesianGrid. \nHopping constants of form D_{s,i} * L_{i,j} where s is species, i is source and j is destination.")

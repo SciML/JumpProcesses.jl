@@ -11,7 +11,7 @@ The ranges are assumed to be powers of two:
    bin 1 = {0},
    bin 2 = (0,`minpriority`),
    bin 3 = [`minpriority`,`2*minpriority`)...
-   bin N = [`.5*maxpriority`,`maxpriority`)
+in N = [`.5*maxpriority`,`maxpriority`)
 *Assumes* the `priortogid` function that maps priorities to groups maps the upper end of
 the interval to the next group. i.e. maxpriority -> N+1
 """
@@ -20,19 +20,27 @@ the interval to the next group. i.e. maxpriority -> N+1
 One group (i.e. bin) of priority ids within the table
 """
 mutable struct PriorityGroup{T, W <: AbstractVector}
-    "(strict) upper bound for priorities in this group"
+    """
+    (strict) upper bound for priorities in this group
+    """
     maxpriority::T
 
-    "number of priority ids"
+    """
+    number of priority ids
+    """
     numpids::Int
 
-    "priority ids associated with group"
+    """
+    priority ids associated with group
+    """
     pids::W
 end
 PriorityGroup{U}(maxpriority::T) where {T, U} = PriorityGroup(maxpriority, 0, Vector{U}())
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:PriorityGroup}) = ()
 
 @inline function insert!(pg::PriorityGroup, pid)
-    @unpack numpids, pids = pg
+    (; numpids, pids) = pg
 
     if numpids == length(pids)
         push!(pids, pid)
@@ -45,7 +53,7 @@ PriorityGroup{U}(maxpriority::T) where {T, U} = PriorityGroup(maxpriority, 0, Ve
 end
 
 @inline function remove!(pg::PriorityGroup, pididx)
-    @unpack numpids, pids = pg
+    (; numpids, pids) = pg
 
     @inbounds lastpid = pids[numpids]
 
@@ -57,38 +65,60 @@ end
     lastpid
 end
 
+@inline function ids(pg::PriorityGroup)
+    pg.pids[1:(pg.numpids)]
+end
+
 function Base.show(io::IO, pg::PriorityGroup)
     println(io, "  ", summary(pg))
     println(io, "  maxpriority = ", pg.maxpriority)
     println(io, "  numpids = ", pg.numpids)
-    println(io, "  pids = ", pg.pids[1:(pg.numpids)])
+    println(io, "  pids = ", ids(pg))
 end
 
 """
 Table to store the groups.
 """
-mutable struct PriorityTable{F, S, T, U <: Function}
-    "non-zero values below this are binned together, static"
+abstract type AbstractPriorityTable end
+
+mutable struct PriorityTable{F, S, T, U <: Function} <: AbstractPriorityTable
+    """
+    non-zero values below this are binned together, static
+    """
     minpriority::F
 
-    "values above this cause new groups to be added"
+    """
+    values above this cause new groups to be added
+    """
     maxpriority::F
 
-    "bins storing priority ids within a given range"
+    """
+    bins storing priority ids within a given range
+    """
     groups::Vector{PriorityGroup{F, Vector{S}}}
 
-    "stores the sums of the priorities within each group"
+    """
+    stores the sums of the priorities within each group
+    """
     gsums::Vector{F}
 
-    "stores the sum of the group sums"
+    """
+    stores the sum of the group sums
+    """
     gsum::F
 
-    "maps priority id to group and idx within the group"
+    """
+    maps priority id to group and idx within the group
+    """
     pidtogroup::Vector{Tuple{T, T}}
 
-    "mapping from priority value to group id that stores it"
+    """
+    mapping from priority value to group id that stores it
+    """
     priortogid::U
 end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:PriorityTable}) = (:priortogid,)
 
 """
 Setup table from a vector of priorities. The id
@@ -134,6 +164,12 @@ end
     length(pt.pidtogroup)
 end
 
+# number of terms in the table's sums, the priorities and the group sums, for bounds on their
+# rounding errors
+@inline function numterms(pt::PriorityTable)
+    numpriorities(pt) + numgroups(pt)
+end
+
 @inline function groupsum(pt::PriorityTable)
     pt.gsum
 end
@@ -142,7 +178,7 @@ end
 Adds extra groups to the table to accommodate a new maxpriority.
 """
 function padtable!(pt::PriorityTable, pid, priority)
-    @unpack maxpriority, groups, gsums = pt
+    (; maxpriority, groups, gsums) = pt
     pidtype = typeof(pid)
 
     while priority >= maxpriority
@@ -157,7 +193,7 @@ end
 # assumes pid is at most 1 greater than last priority (id) currently in table
 # i.e. pid = length(pidtogroup) + 1
 function insert!(pt::PriorityTable, pid, priority)
-    @unpack maxpriority, groups, gsums, pidtogroup, priortogid = pt
+    (; maxpriority, groups, gsums, pidtogroup, priortogid) = pt
 
     # find group for new priority
     gid = priortogid(priority)
@@ -184,7 +220,7 @@ function insert!(pt::PriorityTable, pid, priority)
 end
 
 function update!(pt::PriorityTable, pid, oldpriority, newpriority)
-    @unpack maxpriority, groups, gsums, pidtogroup, priortogid = pt
+    (; maxpriority, groups, gsums, pidtogroup, priortogid) = pt
 
     oldgid = priortogid(oldpriority)
     newgid = priortogid(newpriority)
@@ -226,8 +262,24 @@ function update!(pt::PriorityTable, pid, oldpriority, newpriority)
     nothing
 end
 
+"""
+Recompute the group sums and their total from the priorities.
+"""
+function resum!(pt::PriorityTable, priorities)
+    (; groups, gsums) = pt
+    @inbounds for (gid, group) in enumerate(groups)
+        grpsum = zero(eltype(gsums))
+        for pididx in 1:(group.numpids)
+            grpsum += priorities[group.pids[pididx]]
+        end
+        gsums[gid] = grpsum
+    end
+    pt.gsum = sum(gsums)
+    nothing
+end
+
 function reset!(pt::PriorityTable{F, S, T, U}) where {F, S, T, U}
-    @unpack groups, gsums, pidtogroup = pt
+    (; groups, gsums, pidtogroup) = pt
     pt.gsum = zero(F)
     fill!(gsums, zero(F))
     fill!(pidtogroup, (zero(T), zero(T)))
@@ -250,9 +302,9 @@ function Base.show(io::IO, pt::PriorityTable)
     end
 end
 
-#######################################################
-# routines for DirectCR
-#######################################################
+#############################
+### routines for DirectCR ###
+#############################
 
 # map priority (i.e. jump rate) to integer
 # add two as 0. -> 1 and  priority < minpriority ==> pid -> 2
@@ -263,8 +315,8 @@ end
     return gid - mingid + 2
 end
 
-@inline function sample(pg::PriorityGroup, priorities, rng = DEFAULT_RNG)
-    @unpack maxpriority, numpids, pids = pg
+@inline function sample(pg::PriorityGroup, priorities, rng)
+    (; maxpriority, numpids, pids) = pg
 
     pididx = 0
     pid = zero(eltype(pids))
@@ -283,11 +335,11 @@ end
     pid
 end
 
-function sample(pt::PriorityTable, priorities, rng = DEFAULT_RNG)
-    @unpack groups, gsum, gsums = pt
+function sample(pt::PriorityTable, priorities, rng)
+    (; groups, gsum, gsums) = pt
 
     # return id zero if total priority is zero
-    (gsum < eps(typeof(gsum))) && return zero(eltype(groups[1].pids))
+    (gsum <= zero(gsum)) && return zero(eltype(groups[1].pids))
 
     # sample a group, search from end (largest priorities)
     # NOTE, THIS ASSUMES THE FIRST PRIORITY IS ZERO!!!
@@ -309,6 +361,202 @@ function sample(pt::PriorityTable, priorities, rng = DEFAULT_RNG)
     end
     iszero(gid) && return gid
 
-    # sample element within the group
-    @inbounds sample(groups[gid], priorities, rng)
+    # sample element within the group; the first group, of zero and tiny priorities, has no
+    # rejection bound, so it is sampled by weight
+    @inbounds group = groups[gid]
+    iszero(group.maxpriority) && return weighted_sample(group, priorities, rng)
+    sample(group, priorities, rng)
+end
+
+"""
+Sample a priority id from the group with probability proportional to its priority, by linear
+search, for the group of zero and tiny priorities. Returns zero if every priority in the
+group is zero.
+"""
+@noinline function weighted_sample(pg::PriorityGroup, priorities, rng)
+    (; numpids, pids) = pg
+    total = zero(eltype(priorities))
+    @inbounds for pididx in 1:numpids
+        total += priorities[pids[pididx]]
+    end
+    iszero(total) && return zero(eltype(pids))
+
+    r = rand(rng) * total
+    @inbounds for pididx in 1:numpids
+        r -= priorities[pids[pididx]]
+        (r < zero(r)) && return pids[pididx]
+    end
+
+    # rounding left r nonnegative: take the last id with a positive priority
+    @inbounds for pididx in numpids:-1:1
+        (priorities[pids[pididx]] > zero(total)) && return pids[pididx]
+    end
+    zero(eltype(pids))
+end
+
+##########################
+### Routines for CCNRM ###
+##########################
+
+struct TimeGrouper{T <: Number}
+    mintime::T
+    binwidth::T
+end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:TimeGrouper}) = ()
+
+@inline function (t::TimeGrouper{T})(time::T) where {T}
+    return floor(Int, (time - t.mintime) / t.binwidth) + 1
+end
+
+mutable struct PriorityTimeTable{T, F <: Int}
+    groups::Vector{PriorityGroup{T, Vector{F}}}
+    pidtogroup::Vector{Tuple{F, F}}
+    times::Vector{T}
+    timegrouper::TimeGrouper{T}
+    minbin::F
+    steps::F # TODO: For adaptive rebuilding. 
+    maxtime::T
+    binwidthconst::F
+    numbinsconst::F
+end
+# the fields that `isolated_copy` shares; it copies the others (see `shared_fields`)
+shared_fields(::Type{<:PriorityTimeTable}) = (:binwidthconst, :numbinsconst)
+
+# Construct the time table with the default optimal bin width and number of bins. 
+# DEFAULT NUMBINS: 20 * √length(times)
+# DEFAULT BINWIDTH: 16 / sum(propensities)
+function PriorityTimeTable(
+        times::AbstractVector, mintime, timestep; binwidthconst = 16, numbinsconst = 20)
+    binwidth = binwidthconst * timestep
+    # Use native Int so F matches Tuple{Int,Int} / Int kwargs on 32-bit.
+    numbins = floor(Int, numbinsconst * sqrt(length(times)))
+    maxtime = mintime + numbins * binwidth
+
+    pidtype = typeof(numbins)
+    ptype = eltype(times)
+    groups = Vector{PriorityGroup{ptype, Vector{pidtype}}}()
+    pidtogroup = Vector{Tuple{pidtype, pidtype}}(undef, length(times))
+
+    ttgdata = TimeGrouper{ptype}(mintime, binwidth)
+    # Create the groups, [t_min, t_min + τ), [t_min + τ, t_min + 2τ)...
+    for i in 1:numbins
+        push!(groups, PriorityGroup{pidtype}(mintime + i * binwidth))
+    end
+
+    ptt = PriorityTimeTable(
+        groups, pidtogroup, times, ttgdata, zero(pidtype),
+        zero(pidtype), maxtime, pidtype(binwidthconst), pidtype(numbinsconst))
+    # Insert priority ids into the groups
+    for (pid, time) in enumerate(times)
+        if time > maxtime
+            pidtogroup[pid] = (0, 0)
+            continue
+        end
+        insert!(ptt, pid, time)
+    end
+
+    ptt.minbin = findfirst(g -> g.numpids > (0), groups)
+    ptt.minbin === nothing && (ptt.minbin = 0)
+    ptt
+end
+
+# Rebuild the table when there are no more reaction times within the current
+# time window. 
+function rebuild!(ptt::PriorityTimeTable{T, F}, mintime, timestep) where {T, F}
+    (; pidtogroup, groups, times, binwidthconst) = ptt
+    fill!(pidtogroup, (zero(F), zero(F)))
+
+    numbins = length(groups)
+    binwidth = binwidthconst * timestep
+    ptt.maxtime = mintime + numbins * binwidth
+    ptt.timegrouper = TimeGrouper(mintime, binwidth)
+
+    groupmaxtime = mintime
+    for group in groups
+        group.numpids = zero(F)
+        groupmaxtime += binwidth
+        group.maxpriority = groupmaxtime
+    end
+
+    # Reinsert the times into the groups. 
+    for (id, time) in enumerate(times)
+        time > ptt.maxtime && continue
+        insert!(ptt, id, time)
+    end
+    ptt.minbin = findfirst(g -> g.numpids > (0), groups)
+    ptt.minbin === nothing && (ptt.minbin = 0)
+    ptt.steps = 0
+
+    return nothing
+end
+
+# Get the reaction with the earliest timestep.
+function getfirst(ptt::PriorityTimeTable)
+    (; groups, times, minbin) = ptt
+    minbin == 0 && return (0, 0)
+
+    while groups[minbin].numpids == 0
+        minbin += 1
+        if minbin > length(groups)
+            return (0, 0)
+        end
+    end
+
+    ptt.minbin = minbin
+    ptt.steps += 1
+    min_time = typemax(eltype(times))
+    min_idx = 0
+    @inbounds for i in 1:(groups[minbin].numpids)
+        pid = groups[minbin].pids[i]
+        times[pid] < min_time && begin
+            min_time = times[pid]
+            min_idx = pid
+        end
+    end
+
+    return min_idx, min_time
+end
+
+function insert!(ptt::PriorityTimeTable, pid, time)
+    (; timegrouper, pidtogroup, groups) = ptt
+    gid = timegrouper(time)
+    @inbounds pididx = insert!(groups[gid], pid)
+    @inbounds pidtogroup[pid] = (gid, pididx)
+
+    return nothing
+end
+
+# Update the priority table when a reaction time gets updated. We only shift
+# between bins if the new time is within the current time window; otherwise
+# we remove the reaction and wait until rebuild. 
+function update!(ptt::PriorityTimeTable{T, F}, pid, oldtime, newtime) where {T, F}
+    (; times, timegrouper, maxtime, pidtogroup, groups) = ptt
+
+    times[pid] = newtime
+    if oldtime >= maxtime
+        # If a reaction comes back into the time window, insert it. 
+        newtime < maxtime ? insert!(ptt, pid, newtime) : return nothing
+    elseif newtime >= maxtime
+        # If the new time lands outside of current window, remove it.
+        @inbounds begin
+            gid, pidx = pidtogroup[pid]
+            movedpid = remove!(groups[gid], pidx)
+            pidtogroup[movedpid] = (gid, pidx)
+            pidtogroup[pid] = (zero(F), zero(F))
+        end
+    else
+        # Move bins if the reaction was already inside. 
+        oldgid = timegrouper(oldtime)
+        newgid = timegrouper(newtime)
+        oldgid == newgid && return nothing
+        @inbounds begin
+            pidx = pidtogroup[pid][2]
+            movedpid = remove!(groups[oldgid], pidx)
+            pidtogroup[movedpid] = (oldgid, pidx)
+            newpidx = insert!(groups[newgid], pid)
+            pidtogroup[pid] = (newgid, newpidx)
+        end
+    end
+    return nothing
 end

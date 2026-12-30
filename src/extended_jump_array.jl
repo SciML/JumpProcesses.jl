@@ -4,60 +4,86 @@ $(TYPEDEF)
 Extended state definition used within integrators when there are
 `VariableRateJump`s in a system. For detailed examples and usage information, see
 the
-- [Tutorial](https://docs.sciml.ai/JumpProcesses/stable/tutorials/discrete_stochastic_example/)
+
+  - [Tutorial](https://docs.sciml.ai/JumpProcesses/stable/tutorials/discrete_stochastic_example/)
 
 ### Fields
 
 $(FIELDS)
 
 ## Examples
+
 ```julia
 using JumpProcesses, OrdinaryDiffEq
-f(du,u,p,t) = du .= 0
-rate(u,p,t) = (1+t)*u[1]*u[2]
+f(du, u, p, t) = du .= 0
+rate(u, p, t) = (1+t)*u[1]*u[2]
 
 # suppose we wish to decrease each of the two variables by one
 # when a jump occurs
 function affect!(integrator)
-   # Method 1, direct indexing works like normal
-   integrator.u[1] -= 1
-   integrator.u[2] -= 1
+    # Method 1, direct indexing works like normal
+    integrator.u[1] -= 1
+    integrator.u[2] -= 1
 
-   # Method 2, if we want to broadcast or use array operations we need
-   # to access integrator.u.u which is the actual state object.
-   # So equivalently to above we could have said:
-   # integrator.u.u .-= 1
+    # Method 2, if we want to broadcast or use array operations we need
+    # to access integrator.u.u which is the actual state object.
+    # So equivalently to above we could have said:
+    # integrator.u.u .-= 1
 end
 
 u0 = [10.0, 10.0]
 vrj = VariableRateJump(rate, affect!)
-oprob = ODEProblem(f, u0, (0.0,2.0))
+oprob = ODEProblem(f, u0, (0.0, 2.0))
 jprob = JumpProblem(oprob, Direct(), vrj)
-sol = solve(jprob,Tsit5())
+sol = solve(jprob, Tsit5())
 ```
 
 ## Notes
-- If `ueja isa ExtendedJumpArray` with `ueja.u` of size `N` and `ueja.jump_u` of
-  size `num_variableratejumps` then
-  ```julia
-  # for 1 <= i <= N
-  ueja[i] == ueja.u[i]
 
-  # for N < i <= (N+num_variableratejumps)
-  ueja[i] == ueja.jump_u[i]
-  ```
-- In a system with `VariableRateJump`s all callback, `ConstantRateJump`, and
-  `VariableRateJump` `affect!` functions will receive integrators with
-  `integrator.u` an `ExtendedJumpArray`.
-- As such, `affect!` functions that wish to modify the state via vector
-  operations should use `ueja.u.u` to obtain the aliased state object.
+  - If `ueja isa ExtendedJumpArray` with `ueja.u` of size `N` and `ueja.jump_u` of
+    size `num_variableratejumps` then
+
+    ```julia
+    # for 1 <= i <= N
+    ueja[i] == ueja.u[i]
+
+    # for N < i <= (N+num_variableratejumps)
+    ueja[i] == ueja.jump_u[i]
+    ```
+
+  - In a system with `VariableRateJump`s all callback, `ConstantRateJump`, and
+    `VariableRateJump` `affect!` functions will receive integrators with
+    `integrator.u` an `ExtendedJumpArray`.
+
+  - As such, `affect!` functions that wish to modify the state via vector
+    operations should use `ueja.u.u` to obtain the aliased state object.
+
+  - `:u` and `:jump_u` always refer to the `ExtendedJumpArray` fields. Any other
+    property access (and `propertynames`) is forwarded to the wrapped state
+    `ueja.u`, so e.g. `ueja.x` works when `ueja.u` is an `ArrayPartition`.
 """
 struct ExtendedJumpArray{T3 <: Number, T1, T <: AbstractArray{T3, T1}, T2} <:
        AbstractArray{T3, 1}
-    """The current state."""
+    """
+    The current state.
+    """
     u::T
-    """The current rate (i.e. hazard, intensity, or propensity) values for the `VariableRateJump`s."""
+    """
+    The current rate (i.e. hazard, intensity, or propensity) values for the `VariableRateJump`s.
+    """
     jump_u::T2
+end
+
+@inline function Base.getproperty(A::ExtendedJumpArray, s::Symbol)
+    s === :u && return getfield(A, :u)
+    s === :jump_u && return getfield(A, :jump_u)
+    return getproperty(getfield(A, :u), s)
+end
+
+function Base.propertynames(A::ExtendedJumpArray, private::Bool = false)
+    fnames = fieldnames(typeof(A))
+    unames = propertynames(getfield(A, :u), private)
+    return (fnames..., filter(n -> !(n in fnames), unames)...)
 end
 
 Base.length(A::ExtendedJumpArray) = length(A.u) + length(A.jump_u)
@@ -82,18 +108,73 @@ Base.similar(A::ExtendedJumpArray) = ExtendedJumpArray(similar(A.u), similar(A.j
 function Base.similar(A::ExtendedJumpArray, ::Type{S}) where {S}
     ExtendedJumpArray(similar(A.u, S), similar(A.jump_u, S))
 end
+Base.copy(A::ExtendedJumpArray) = ExtendedJumpArray(copy(A.u), copy(A.jump_u))
+function Base.copyto!(dest::ExtendedJumpArray, src::ExtendedJumpArray)
+    if size(dest.u) == size(src.u) && size(dest.jump_u) == size(src.jump_u)
+        copyto!(dest.u, src.u)
+        copyto!(dest.jump_u, src.jump_u)
+    else
+        @inbounds for i in eachindex(src)
+            dest[i] = src[i]
+        end
+    end
+    return dest
+end
+function Base.fill!(A::ExtendedJumpArray, x)
+    fill!(A.u, x)
+    fill!(A.jump_u, x)
+    return A
+end
 Base.zero(A::ExtendedJumpArray) = fill!(similar(A), 0)
 
-# Required for non-diagonal noise
-function LinearAlgebra.mul!(c::ExtendedJumpArray, A::AbstractVecOrMat, u::AbstractVector)
-    mul!(c.u, A, u)
+# Required for non-diagonal noise; also handles full-state matrices from LinearSolve
+function _mul_extended_jump_array!(c::ExtendedJumpArray, A::AbstractVecOrMat,
+        u::AbstractVector)
+    Nu = length(c.u)
+    if size(A, 1) == Nu
+        mul!(c.u, A, u)
+        # zero c.jump_u so callers (e.g. adaptive SDE step caches that reuse `c`
+        # as a scratchpad) do not see stale values as a noise contribution on
+        # the jump-rate-integral state
+        fill!(c.jump_u, zero(eltype(c.jump_u)))
+    elseif size(A, 1) == length(c)
+        mul!(c.u, @view(A[1:Nu, :]), u)
+        mul!(c.jump_u, @view(A[(Nu + 1):end, :]), u)
+    else
+        throw(DimensionMismatch("first dimension of A, $(size(A,1)), does not match length of c.u, $Nu, or length of c, $(length(c))"))
+    end
 end
 
-# Ignore axes
+function LinearAlgebra.mul!(c::ExtendedJumpArray, A::AbstractVecOrMat, u::AbstractVector)
+    _mul_extended_jump_array!(c, A, u)
+end
+
+function LinearAlgebra.mul!(c::ExtendedJumpArray, A::LinearAlgebra.AbstractTriangular,
+        u::AbstractVector)
+    _mul_extended_jump_array!(c, A, u)
+end
+
+# Whole-array copies stay ExtendedJumpArrays. A subset getindex asks `similar`
+# for a container of the index shape, which no longer matches this array's axes;
+# Julia 1.13 checks the result's axes, so return a plain dense array there.
 function Base.similar(A::ExtendedJumpArray, ::Type{S},
         axes::Tuple{Base.OneTo{Int}}) where {S}
-    ExtendedJumpArray(similar(A.u, S), similar(A.jump_u, S))
+    if axes == Base.axes(A)
+        return ExtendedJumpArray(similar(A.u, S), similar(A.jump_u, S))
+    end
+    return similar(A.u, S, axes)
 end
+
+# The same for a size, as out-of-place SDE solvers ask for when generating noise
+function Base.similar(A::ExtendedJumpArray, ::Type{S}, dims::Tuple{Int}) where {S}
+    if dims == size(A)
+        return ExtendedJumpArray(similar(A.u, S), similar(A.jump_u, S))
+    end
+    return similar(A.u, S, dims)
+end
+
+# plotting
+SciMLBase.plottable_indices(u::ExtendedJumpArray) = SciMLBase.plottable_indices(u.u)
 
 # ODE norm to prevent type-unstable fallback
 @inline function DiffEqBase.ODE_DEFAULT_NORM(u::ExtendedJumpArray, t)
@@ -105,8 +186,34 @@ function ArrayInterface.zeromatrix(A::ExtendedJumpArray)
     u = [vec(A.u); vec(A.jump_u)]
     u .* u' .* false
 end
+
+# Helper: concatenate fields into a flat vector, apply op, scatter back
+function _eja_flat_apply_and_scatter!(op!, A, b::ExtendedJumpArray)
+    N = length(b.u)
+    tmp = [vec(b.u); vec(b.jump_u)]
+    op!(A, tmp)
+    copyto!(vec(b.u), 1, tmp, 1, N)
+    copyto!(vec(b.jump_u), 1, tmp, N + 1, length(b.jump_u))
+    b
+end
+
 function LinearAlgebra.ldiv!(A::LinearAlgebra.LU, b::ExtendedJumpArray)
-    LinearAlgebra.ldiv!(A, [vec(b.u); vec(b.jump_u)])
+    _eja_flat_apply_and_scatter!(LinearAlgebra.ldiv!, A, b)
+end
+function LinearAlgebra.ldiv!(A::LinearAlgebra.LU{T, LinearAlgebra.Tridiagonal{T, V}},
+        b::ExtendedJumpArray) where {T, V}
+    _eja_flat_apply_and_scatter!(LinearAlgebra.ldiv!, A, b)
+end
+
+function LinearAlgebra.lmul!(A::LinearAlgebra.AbstractQ, b::ExtendedJumpArray)
+    _eja_flat_apply_and_scatter!(LinearAlgebra.lmul!, A, b)
+end
+function LinearAlgebra.lmul!(A::LinearAlgebra.QRPackedQ, b::ExtendedJumpArray)
+    _eja_flat_apply_and_scatter!(LinearAlgebra.lmul!, A, b)
+end
+function LinearAlgebra.lmul!(A::LinearAlgebra.AdjointQ{<:Any, <:LinearAlgebra.QRPackedQ},
+        b::ExtendedJumpArray)
+    _eja_flat_apply_and_scatter!(LinearAlgebra.lmul!, A, b)
 end
 
 function recursivecopy!(dest::T, src::T) where {T <: ExtendedJumpArray}

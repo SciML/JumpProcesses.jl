@@ -39,6 +39,11 @@ function is_inside_brackets(u_low_high::LowHigh{M}, u::M, species, site) where {
     return u_low_high.low[species, site] < u[species, site] < u_low_high.high[species, site]
 end
 
+# working copy for `isolated_copy`; the fields are copied as they are
+function copy_working(low_high::LowHigh)
+    LowHigh(copy_working(low_high.low), copy_working(low_high.high); do_copy = false)
+end
+
 ### convenience functions for LowHigh ###
 function setindex!(low_high::LowHigh{A}, val::LowHigh, i...) where {A <: AbstractArray}
     low_high.low[i...] = val.low
@@ -63,6 +68,11 @@ end
 function update_hop_rates!(hop_rates::LowHigh, species, u_low_high, site, spatial_system)
     update_hop_rates!(hop_rates.low, species, u_low_high.low, site, spatial_system)
     update_hop_rates!(hop_rates.high, species, u_low_high.high, site, spatial_system)
+end
+
+function update_hop_rate!(hop_rates::LowHigh, species, u_low_high, site, spatial_system)
+    update_hop_rate!(hop_rates.low, species, u_low_high.low, site, spatial_system)
+    update_hop_rate!(hop_rates.high, species, u_low_high.high, site, spatial_system)
 end
 
 function reset!(low_high::LowHigh) 

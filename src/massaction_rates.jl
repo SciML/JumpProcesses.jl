@@ -3,9 +3,8 @@
 # stochiometric coefficient.
 ###############################################################################
 
-@inline function evalrxrate(speciesvec::AbstractVector{T}, rxidx::S,
-        majump::MassActionJump{U, V, W, X})::R where
-        {T, S, R, U <: AbstractVector{R}, V, W, X}
+@inline function evalrxrate(speciesvec::AbstractVector{T}, rxidx,
+        majump::MassActionJump, maj_rates::AbstractVector{R})::R where {T <: Integer, R}
     val = one(T)
     @inbounds for specstoch in majump.reactant_stoch[rxidx]
         specpop = speciesvec[specstoch[1]]
@@ -16,7 +15,25 @@
         end
     end
 
-    @inbounds return val * majump.scaled_rates[rxidx]
+    @inbounds return val * maj_rates[rxidx]
+end
+
+@inline function evalrxrate(speciesvec::AbstractVector{T}, rxidx,
+        majump::MassActionJump, maj_rates::AbstractVector{R})::R where {T <: Real, R}
+    val = one(T)
+    @inbounds for specstoch in majump.reactant_stoch[rxidx]
+        specpop = speciesvec[specstoch[1]]
+        val *= specpop
+        @inbounds for k in 2:specstoch[2]
+            specpop -= one(specpop)
+            val *= specpop
+        end
+        # we need to check the smallest rate law term is positive
+        # i.e. for an order k reaction: x - k + 1 > 0
+        (specpop <= 0) && return zero(R)
+    end
+
+    @inbounds return val * maj_rates[rxidx]
 end
 
 @inline function executerx!(speciesvec::AbstractVector{T}, rxidx::S,
@@ -60,12 +77,12 @@ end
 function scalerates!(unscaled_rates::AbstractMatrix{U},
         stochmat::AbstractVector{V}) where {U, S, T, W <: Pair{S, T},
         V <: AbstractVector{W}}
-    @inbounds for i in size(unscaled_rates, 1)
+    @inbounds for i in axes(unscaled_rates, 1)
         coef = one(T)
         @inbounds for specstoch in stochmat[i]
             coef *= factorial(specstoch[2])
         end
-        unscaled_rates[i, :] /= coef
+        @view(unscaled_rates[i, :]) ./= coef
     end
     nothing
 end

@@ -1,75 +1,122 @@
-function DiffEqBase.__solve(jump_prob::DiffEqBase.AbstractJumpProblem{P},
-        alg::DiffEqBase.DEAlgorithm, timeseries = [], ts = [], ks = [],
-        recompile::Type{Val{recompile_flag}} = Val{true};
-        kwargs...) where {P, recompile_flag}
-    integrator = init(jump_prob, alg, timeseries, ts, ks, recompile; kwargs...)
+"""
+    resolve_rng(rng, seed)
+
+Resolve which RNG to use for a jump simulation.
+
+Priority: `rng` > `seed` (creates `Xoshiro`) > `Random.default_rng()`.
+"""
+function resolve_rng(rng, seed)
+    if rng !== nothing
+        rng
+    elseif seed !== nothing
+        Random.Xoshiro(seed)
+    else
+        Random.default_rng()
+    end
+end
+
+function SciMLBase.supports_solve_rng(jprob::JumpProblem, alg::SciMLBase.AbstractDEAlgorithm)
+    SciMLBase.supports_solve_rng(jprob.prob, alg)
+end
+
+function SciMLBase.__solve(jump_prob::JumpProblem{IIP, P},
+        alg::SciMLBase.AbstractDEAlgorithm;
+        merge_callbacks = true, kwargs...) where {IIP, P}
+    # Merge jump_prob.kwargs with passed kwargs
+    kwargs = DiffEqBase.merge_problem_kwargs(jump_prob; merge_callbacks, kwargs...)
+
+    integrator = __jump_init(jump_prob, alg; kwargs...)
     solve!(integrator)
     integrator.sol
 end
 
-# if passed a JumpProblem over a DiscreteProblem, and no aggregator is selected use
-# SSAStepper
-function DiffEqBase.__solve(jump_prob::DiffEqBase.AbstractJumpProblem{P};
-        kwargs...) where {P <: DiscreteProblem}
-    DiffEqBase.__solve(jump_prob, SSAStepper(); kwargs...)
+#Ambiguity Fix
+function SciMLBase.__solve(jump_prob::JumpProblem{IIP, P},
+        alg::Union{SciMLBase.AbstractRODEAlgorithm, SciMLBase.AbstractSDEAlgorithm};
+        merge_callbacks = true, kwargs...) where {IIP, P}
+    # Merge jump_prob.kwargs with passed kwargs
+    kwargs = DiffEqBase.merge_problem_kwargs(jump_prob; merge_callbacks, kwargs...)
+
+    integrator = __jump_init(jump_prob, alg; kwargs...)
+    solve!(integrator)
+    integrator.sol
 end
 
-function DiffEqBase.__solve(jump_prob::DiffEqBase.AbstractJumpProblem; kwargs...)
+function SciMLBase.supports_solve_rng(jprob::JumpProblem, ::Nothing)
+    jprob.prob isa SciMLBase.DiscreteProblem
+end
+
+# if passed a JumpProblem over a DiscreteProblem, and no aggregator is selected use
+# SSAStepper
+function SciMLBase.__solve(jump_prob::JumpProblem{IIP, P};
+        kwargs...) where {IIP, P <: DiscreteProblem}
+    SciMLBase.__solve(jump_prob, SSAStepper(); kwargs...)
+end
+
+function SciMLBase.__solve(jump_prob::JumpProblem; kwargs...)
     error("Auto-solver selection is currently only implemented for JumpProblems defined over DiscreteProblems. Please explicitly specify a solver algorithm in calling solve.")
 end
 
-function DiffEqBase.__init(_jump_prob::DiffEqBase.AbstractJumpProblem{P},
-        alg::DiffEqBase.DEAlgorithm, timeseries = [], ts = [], ks = [],
-        recompile::Type{Val{recompile_flag}} = Val{true};
-        callback = nothing, seed = nothing,
-        alias_jump = Threads.threadid() == 1,
-        kwargs...) where {P, recompile_flag}
-    if alias_jump
-        jump_prob = _jump_prob
-        reset_jump_problem!(jump_prob, seed)
-    else
-        jump_prob = resetted_jump_problem(_jump_prob, seed)
-    end
-
-    # DDEProblems do not have a recompile_flag argument
-    if jump_prob.prob isa DiffEqBase.AbstractDDEProblem
-        # callback comes after jump consistent with SSAStepper
-        integrator = init(jump_prob.prob, alg, timeseries, ts, ks;
-            callback = CallbackSet(jump_prob.jump_callback, callback),
-            kwargs...)
-    else
-        # callback comes after jump consistent with SSAStepper
-        integrator = init(jump_prob.prob, alg, timeseries, ts, ks, recompile;
-            callback = CallbackSet(jump_prob.jump_callback, callback),
-            kwargs...)
-    end
+# Public `init` reaches `__init` through DiffEqBase's `init_call`, which has already merged
+# the problem's stored keywords (honoring `merge_callbacks`), so they are not merged again
+# here. `merge_callbacks` is accepted and discarded so that it is not forwarded to the
+# wrapped problem's `init`, whose own stored keywords are merged there exactly once, as on
+# the `solve` path.
+function SciMLBase.__init(_jump_prob::JumpProblem{IIP, P},
+        alg::SciMLBase.AbstractDEAlgorithm; merge_callbacks = true, kwargs...) where {
+        IIP, P}
+    __jump_init(_jump_prob, alg; kwargs...)
 end
 
-function resetted_jump_problem(_jump_prob, seed)
-    jump_prob = deepcopy(_jump_prob)
-    if !isempty(jump_prob.jump_callback.discrete_callbacks)
-        if seed === nothing
-            Random.seed!(jump_prob.jump_callback.discrete_callbacks[1].condition.rng,
-                rand(UInt64))
-        else
-            Random.seed!(jump_prob.jump_callback.discrete_callbacks[1].condition.rng, seed)
-        end
-    end
+const ALIAS_JUMP_REMOVED_MSG = """
+    The `alias_jump` keyword argument was removed in JumpProcesses v10. Solvers \
+    owned by JumpProcesses now always reuse, and re-initialize, the `JumpProblem`'s \
+    jump state instead of copying it. Remove the keyword. To obtain independent jump \
+    state, for example for concurrent solves, solve `deepcopy(jump_prob)` or use an \
+    `EnsembleProblem`. See the JumpProcesses documentation on ensembles and problem \
+    reuse."""
 
-    if !isempty(jump_prob.variable_jumps)
-        @assert jump_prob.prob.u0 isa ExtendedJumpArray
-        jump_prob.prob.u0.jump_u .= -randexp.(_jump_prob.rng, eltype(_jump_prob.prob.tspan))
-    end
-    jump_prob
+# Default for a removed keyword, so that any supplied value, including `nothing`, is
+# rejected.
+struct KeywordNotPassed end
+
+function check_alias_jump_removed(alias_jump)
+    alias_jump isa KeywordNotPassed || throw(ArgumentError(ALIAS_JUMP_REMOVED_MSG))
+    nothing
 end
 
-function reset_jump_problem!(jump_prob, seed)
-    if seed !== nothing && !isempty(jump_prob.jump_callback.discrete_callbacks)
-        Random.seed!(jump_prob.jump_callback.discrete_callbacks[1].condition.rng, seed)
+# Also reject the keyword when it is stored on the wrapped problem, whose keywords are
+# not passed through `solve`/`init`.
+function check_alias_jump_removed(jump_prob::JumpProblem, alias_jump)
+    check_alias_jump_removed(alias_jump)
+    prob = jump_prob.prob
+    if hasproperty(prob, :kwargs) && haskey(prob.kwargs, :alias_jump)
+        throw(ArgumentError(ALIAS_JUMP_REMOVED_MSG))
     end
+    nothing
+end
 
-    if !isempty(jump_prob.variable_jumps)
-        @assert jump_prob.prob.u0 isa ExtendedJumpArray
-        jump_prob.prob.u0.jump_u .= -randexp.(jump_prob.rng, eltype(jump_prob.prob.tspan))
-    end
+# JumpProcesses-owned initialization never copies jump state: the integrator uses the
+# problem's jump callbacks, which are re-initialized by `init`. Callers isolate problems
+# that are used concurrently. `alias` is forwarded unchanged to the underlying solver.
+function __jump_init(jump_prob::JumpProblem{IIP, P}, alg;
+        callback = nothing, seed = nothing, rng = nothing,
+        alias_jump = KeywordNotPassed(), kwargs...) where {IIP, P}
+    check_alias_jump_removed(jump_prob, alias_jump)
+    _rng = resolve_rng(rng, seed)
+
+    init(jump_prob.prob, alg;
+        callback = CallbackSet(jump_prob.jump_callback, callback),
+        rng = _rng, kwargs...)
+end
+
+# Keep function signatures for StochasticDiffEq backward compatibility; JumpProcesses
+# itself no longer calls these. The seed argument is accepted but no longer used to
+# reseed aggregator RNGs (RNG state is now managed by the integrator).
+function resetted_jump_problem(_jump_prob, seed = nothing)
+    isolated_copy(_jump_prob)
+end
+
+function reset_jump_problem!(jump_prob, seed = nothing)
+    nothing
 end

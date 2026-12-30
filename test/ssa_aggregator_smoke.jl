@@ -75,8 +75,9 @@ end
 @testset "Automatic SSA selection smoke" begin
     # Duplicate A -> B channels keep the total rate fixed while crossing the
     # reaction-count thresholds for Direct, RSSA, and RSSACR.
-    @testset "$num_reactions reactions" for (num_reactions, expected_aggregator) in ((
-        19, Direct), (20, RSSA),
+    @testset "$num_reactions reactions" for (num_reactions, expected_aggregator) in (
+        (
+            19, Direct), (20, RSSA),
         (99, RSSA), (100, RSSACR))
         p = fill(0.7 / num_reactions, num_reactions)
         prob = DiscreteProblem([20, 0], (0.0, 0.5), p)
@@ -91,7 +92,8 @@ end
 end
 
 @testset "Spatial SSA aggregator smoke" begin
-    @testset "$(typeof(aggregator))" for aggregator in (NSM(), DirectCRDirect())
+    @testset "$(typeof(aggregator))" for aggregator in (
+        NSM(), DirectCRDirect(), DirectCRRSSA())
         prob = DiscreteProblem([12 0; 0 8], (0.0, 0.5), [0.7, 0.4])
         maj = MassActionJump([[1 => 1], [2 => 1]],
             [[1 => -1, 2 => 1], [1 => 1, 2 => -1]]; param_idxs = [1, 2])

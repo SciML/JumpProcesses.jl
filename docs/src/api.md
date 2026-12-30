@@ -44,6 +44,7 @@ Coevolve
 Direct
 DirectCR
 DirectCRDirect
+DirectCRRSSA
 DirectFW
 FRM
 FRMFW

@@ -186,7 +186,8 @@ end
     @test path(integrator.sol) == ref
 end
 
-@testset "ODE problems with variable-rate jumps: $(nameof(typeof(vr_aggregator)))" for vr_aggregator in (VR_FRM(), VR_Direct(), VR_DirectFW())
+@testset "ODE problems with variable-rate jumps: $(nameof(typeof(vr_aggregator)))" for vr_aggregator in (
+    VR_FRM(), VR_Direct(), VR_DirectFW())
     jprob = growth_jprob(vr_aggregator)
     jcopy = isolated_copy(jprob)
 
@@ -272,7 +273,7 @@ end
 end
 
 @testset "Spatial aggregators: $(nameof(typeof(aggregator)))" for aggregator in (
-    NSM(), DirectCRDirect())
+    NSM(), DirectCRDirect(), DirectCRRSSA())
 
     # A + B <--> C on a line of three sites
     majumps = MassActionJump([0.5, 1.0], [[1 => 1, 2 => 1], [3 => 1]],

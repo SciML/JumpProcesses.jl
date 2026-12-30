@@ -202,6 +202,9 @@ export NSM
 include("spatial/directcrdirect.jl")
 export DirectCRDirect
 
+include("spatial/directcrrssa.jl")
+export DirectCRRSSA
+
 # after every type that holds jump state
 include("isolated_copy.jl")
 export isolated_copy

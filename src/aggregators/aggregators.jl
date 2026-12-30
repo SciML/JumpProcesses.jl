@@ -185,6 +185,14 @@ algorithm with optimal binning,  Journal of Chemical Physics 143, 074108
 """
 struct DirectCRDirect <: AbstractAggregatorAlgorithm end
 
+"""
+The Direct Composition-Rejection Rejection-based SSA method. Uses the `DirectCR` method
+to determine where on the grid/graph a jump occurs, and the `RSSA` method, with bounds on
+the species counts, to determine which jump occurs at the sampled location. The state is a
+species × sites matrix, with `u[i, j]` the number of species `i` at site `j`.
+"""
+struct DirectCRRSSA <: AbstractAggregatorAlgorithm end
+
 const JUMP_AGGREGATORS = (Direct(), DirectFW(), DirectCR(), SortingDirect(), RSSA(), FRM(),
     FRMFW(), NRM(), RSSACR(), RDirect(), Coevolve(), CCNRM())
 
@@ -266,6 +274,7 @@ supports_variablerates(aggregator::Coevolve) = true
 is_spatial(aggregator::AbstractAggregatorAlgorithm) = false
 is_spatial(aggregator::NSM) = true
 is_spatial(aggregator::DirectCRDirect) = true
+is_spatial(aggregator::DirectCRRSSA) = true
 
 # return the fastest aggregator out of the available ones
 function select_aggregator(jumps::JumpSet; vartojumps_map = nothing,

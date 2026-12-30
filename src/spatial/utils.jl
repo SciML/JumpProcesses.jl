@@ -34,14 +34,18 @@ end
 sample jump at site with direct method
 """
 function sample_jump_direct(p, site, rng)
-    if rand(rng) * (total_site_rate(p.rx_rates, p.hop_rates, site)) <
-       total_site_rx_rate(p.rx_rates, site)
-        rx = sample_rx_at_site(p.rx_rates, site, rng)
-        return SpatialJump(site, rx + p.numspecies, site)
+    sample_jump_direct(p.rx_rates, p.hop_rates, site, p.spatial_system, rng)
+end
+
+function sample_jump_direct(rx_rates, hop_rates, site, spatial_system, rng)
+    numspecies = size(hop_rates.rates, 1)
+    if rand(rng) * (total_site_rate(rx_rates, hop_rates, site)) <
+       total_site_rx_rate(rx_rates, site)
+        rx = sample_rx_at_site(rx_rates, site, rng)
+        return SpatialJump(site, rx + numspecies, site)
     else
         species_to_diffuse,
-        target_site = sample_hop_at_site(p.hop_rates, site, rng,
-            p.spatial_system)
+        target_site = sample_hop_at_site(hop_rates, site, rng, spatial_system)
         return SpatialJump(site, species_to_diffuse, target_site)
     end
 end
@@ -80,7 +84,7 @@ function update_state!(p, integrator)
     else
         rx_index = reaction_id_from_jump(p, jump)
         @inbounds executerx!((@view integrator.u[:, jump.src]), rx_index,
-            p.rx_rates.ma_jumps)
+            get_majumps(p.rx_rates))
     end
     # save jump that was just executed
     p.prev_jump = jump

@@ -50,6 +50,28 @@ end
     end
 end
 
+@testset "DirectCRRSSA working rates follow current parameters" begin
+    maj = MassActionJump([[1 => 3]], [[1 => -3, 2 => 1]]; param_idxs = 1)
+    prob = DiscreteProblem([6 9; 0 0], (0.0, 0.1), [6.0])
+    jprob = JumpProblem(prob, DirectCRRSSA(), maj;
+        spatial_system = CartesianGrid((2,)), hopping_constants = zeros(2))
+    prob.p[1] = 12.0
+    integrator = init(jprob, SSAStepper(); seed = 12345)
+    rx_rates = jprob.discrete_jump_aggregation.rx_rates
+    @test rx_rates.low.maj_rates == [2.0]
+    @test rx_rates.high.maj_rates == [2.0]
+    integrator.p[1] = 18.0
+    reset_aggregated_jumps!(integrator)
+    @test rx_rates.low.maj_rates == [3.0]
+    @test rx_rates.high.maj_rates == [3.0]
+
+    remade = remake(jprob; p = [24.0])
+    init(remade, SSAStepper(); seed = 12345)
+    @test remade.discrete_jump_aggregation.rx_rates.low.maj_rates == [4.0]
+    @test remade.discrete_jump_aggregation.rx_rates.high.maj_rates == [4.0]
+    @test jprob.prob.p == [18.0]
+end
+
 @testset "Flattening materializes current scaled rates once" begin
     @testset "$parameterized" for parameterized in (false, true)
         reactant_stoch = [[1 => 3]]
@@ -211,7 +233,6 @@ end
     maj = MassActionJump([[1 => 3]], [[1 => -3]]; param_idxs = 1)
     prob = DiscreteProblem([6], (0.0, 1.0), [6.0])
     for algorithm in (Direct(), PureLeaping()), value in (false, true)
-
         @test_throws ArgumentError JumpProblem(prob, algorithm, maj; scale_rates = value)
         @test_throws r"scale_rates.*no longer.*MassActionJump" JumpProblem(prob, algorithm,
             maj; scale_rates = value)

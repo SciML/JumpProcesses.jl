@@ -36,7 +36,7 @@ starting_state[:, starting_site] .= u0
 tspan = (0.0, end_time)
 prob = DiscreteProblem(starting_state, tspan, rates)
 hopping_constants = [hopping_rate for i in starting_state]
-# algs = [NSM(), DirectCRDirect()]
+# algs = [NSM(), DirectCRDirect(), DirectCRRSSA()]
 
 function get_mean_end_state(jump_prob, Nsims; rng = nothing)
     end_state = zeros(size(jump_prob.prob.u0))
@@ -54,9 +54,11 @@ jump_problems = JumpProblem[JumpProblem(prob, NSM(), majumps,
                                 spatial_system = grid,
                                 save_positions = (false, false))
                             for grid in grids]
-push!(jump_problems,
-    JumpProblem(prob, DirectCRDirect(), majumps, hopping_constants = hopping_constants,
-        spatial_system = grids[1], save_positions = (false, false)))
+for alg in (DirectCRDirect(), DirectCRRSSA())
+    push!(jump_problems,
+        JumpProblem(prob, alg, majumps, hopping_constants = hopping_constants,
+            spatial_system = grids[1], save_positions = (false, false)))
+end
 # setup flattenned jump prob
 push!(jump_problems,
     JumpProblem(prob, NRM(), majumps, hopping_constants = hopping_constants,

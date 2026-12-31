@@ -7,7 +7,7 @@ using LinearAlgebra: LinearAlgebra, mul!
 using Random: Random, randexp
 
 # Explicit imports from external packages
-using DocStringExtensions: DocStringExtensions, FIELDS, TYPEDEF
+using DocStringExtensions: FIELDS, TYPEDEF
 using DataStructures: DataStructures, MutableBinaryMinHeap, sizehint!, top_with_handle
 using EnumX: @enumx
 using PoissonRandom: PoissonRandom, pois_rand
@@ -33,8 +33,8 @@ import SymbolicIndexingInterface as SII
 
 # Import additional types and functions from DiffEqBase and SciMLBase
 using DiffEqBase: DiffEqBase, DAEFunction, DDEFunction, isinplace
-using SimpleNonlinearSolve: SimpleNonlinearSolve, SimpleNewtonRaphson
-using ADTypes: ADTypes, AutoFiniteDiff
+using SimpleNonlinearSolve: SimpleNewtonRaphson
+using ADTypes: AutoFiniteDiff
 using SciMLBase: SciMLBase, DEIntegrator, NonlinearProblem, get_rng
 
 # The SciML common interface that JumpProcesses reexports (see the second `export`

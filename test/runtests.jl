@@ -87,8 +87,4 @@ end
         @time @safetestset "GPU SSA test" begin include("gpu/ssa.jl") end
         @time @safetestset "GPU Explicit Tau Leaping test" begin include("gpu/explicit_tau.jl") end
     end
-
-    if GROUP == "Correctness"
-        activate_gpu_env()
-    end
 end

@@ -13,16 +13,8 @@ abstract type AbstractHopRates end
 function HopRates(hopping_constants::Vector{F}, spatial_system) where {F <: Number}
     HopRatesGraphDs(hopping_constants, num_sites(spatial_system))
 end
-function HopRates(hopping_constants::Vector{F},
-        grid::CartesianGridRej) where {F <: Number}
-    HopRatesGraphDs(hopping_constants, num_sites(grid))
-end
 
 function HopRates(hopping_constants::Matrix{F}, spatial_system) where {F <: Number}
-    HopRatesGraphDsi(hopping_constants)
-end
-function HopRates(hopping_constants::Matrix{F},
-        grid::CartesianGridRej) where {F <: Number}
     HopRatesGraphDsi(hopping_constants)
 end
 

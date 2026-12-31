@@ -204,20 +204,6 @@ function check_jump_bounds(c::ConstantRateJump, i, agg)
     nothing
 end
 
-check_jump_lrate(::ConstantRateJump{F1, F2, Nothing}, i, agg) where {F1, F2} = nothing
-function check_jump_lrate(c::ConstantRateJump, i, agg)
-    haslrate(c) ||
-        error("$(nameof(typeof(agg))) requires a lower rate bound. Pass `lrate` when constructing `ConstantRateJump` $i.")
-    nothing
-end
-
-check_jump_urate(::ConstantRateJump{F1, F2, Nothing}, i, agg) where {F1, F2} = nothing
-function check_jump_urate(c::ConstantRateJump, i, agg)
-    hasurate(c) ||
-        error("$(nameof(typeof(agg))) requires an upper rate bound. Pass `urate` when constructing `ConstantRateJump` $i.")
-    nothing
-end
-
 @inline function cjump_brackets(c::ConstantRateJump, ulow, uhigh, u, p, t)
     b = c.bounds.bounds(ulow, uhigh, u, p, t)
     (b.lrate, b.urate)
@@ -1130,40 +1116,4 @@ end
 
 function make_bracket_fn(c::ConstantRateJump)
     (ulow, uhigh, u, p, t) -> cjump_brackets(c, ulow, uhigh, u, p, t)
-end
-
-function get_jump_lrate_fwrappers(u, p, t, jumps, agg)
-    BoundWrapper = FunctionWrappers.FunctionWrapper{typeof(t),
-        Tuple{typeof(u), typeof(u), typeof(u), typeof(p), typeof(t)}}
-
-    if (jumps !== nothing) && !isempty(jumps)
-        for (i, c) in enumerate(jumps)
-            check_jump_lrate(c, i, agg)
-        end
-        [BoundWrapper(make_lrate_fn(c)) for c in jumps]
-    else
-        Vector{BoundWrapper}()
-    end
-end
-
-function get_jump_urate_fwrappers(u, p, t, jumps, agg)
-    BoundWrapper = FunctionWrappers.FunctionWrapper{typeof(t),
-        Tuple{typeof(u), typeof(u), typeof(u), typeof(p), typeof(t)}}
-
-    if (jumps !== nothing) && !isempty(jumps)
-        for (i, c) in enumerate(jumps)
-            check_jump_urate(c, i, agg)
-        end
-        [BoundWrapper(make_urate_fn(c)) for c in jumps]
-    else
-        Vector{BoundWrapper}()
-    end
-end
-
-function make_lrate_fn(c::ConstantRateJump)
-    (ulow, uhigh, u, p, t) -> lower_rate_bound(c, ulow, uhigh, u, p, t)
-end
-
-function make_urate_fn(c::ConstantRateJump)
-    (ulow, uhigh, u, p, t) -> upper_rate_bound(c, ulow, uhigh, u, p, t)
 end

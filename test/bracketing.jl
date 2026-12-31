@@ -139,10 +139,6 @@ wrapped_crj = ConstantRateJump(nonmonotonic_rate, affect!;
 
 @test_throws ErrorException JP.get_jump_bracket_fwrappers(box_low, params, t,
     (split_crj,), RSSA())
-@test_throws ErrorException JP.get_jump_lrate_fwrappers(box_low, params, t,
-    (joint_crj,), RSSA())
-@test_throws ErrorException JP.get_jump_urate_fwrappers(box_low, params, t,
-    (joint_crj,), RSSA())
 
 ### end to end statistics with user supplied bounds ###
 function nonmonotonic_affect!(integrator)

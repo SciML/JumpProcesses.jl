@@ -542,7 +542,7 @@ end
 
 function Base.show(io::IO, ::MIME"text/plain", hop_rates::HopRatesGridDsiLij)
     num_specs,
-    num_sites = length(hop_rates.species_hop_constants),
+    num_sites = size(hop_rates.species_hop_constants, 1),
     size(hop_rates.hop_const_cumulative_sums, 2)
     println(io,
         "HopRates with $num_specs species and $num_sites sites, optimized for CartesianGrid. \nHopping constants of form D_{s,i} * L_{i,j} where s is species, i is source and j is destination.")

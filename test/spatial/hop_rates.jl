@@ -174,8 +174,8 @@ hop_rates_structs = [
     JP.HopRates((species_hop_constants => site_hop_constants), g)
 ]
 @test hop_rates_structs[2] isa JP.HopRatesGridDsiLij
-@test occursin("HopRates with $num_species species and $num_nodes sites",
-    sprint(show, MIME"text/plain"(), hop_rates_structs[2]))
+display_text = sprint(show, MIME"text/plain"(), hop_rates_structs[2])
+@test occursin("HopRates with $num_species species and $num_nodes sites", display_text)
 for hop_rates in hop_rates_structs
     show(io, "text/plain", hop_rates)
     for site in 1:num_nodes

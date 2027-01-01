@@ -63,6 +63,7 @@ end
         @time @safetestset "Symbol based problem indexing" begin include("jprob_symbol_indexing.jl") end
         @time @safetestset "Long time accuracy test" begin include("longtimes_test.jl") end
         @time @safetestset "Jumps tied with the current time" begin include("tied_jumps.jl") end
+        @time @safetestset "Stepping past the last jump" begin include("step_past_last_jump.jl") end
         @time @safetestset "Hawkes process" begin include("hawkes_test.jl") end
         @time @safetestset "Reaction rates" begin include("spatial/reaction_rates.jl") end
         @time @safetestset "Hop rates" begin include("spatial/hop_rates.jl") end

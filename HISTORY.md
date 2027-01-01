@@ -8,6 +8,9 @@
     callback saves several states at the same time and then changes a parameter.
     The `JumpProcesses.SavePhase` enum distinguishes ordinary saves, saves before
     a time advance and saves during finalization.
+  - `step!` on an `SSAStepper` integrator no longer executes a jump when no jump or user
+    stop is left, which threw an error, crashed or never returned, depending on the
+    aggregator. It now advances to the end time, as `solve` does, and then does nothing.
 
 ## 10.2.0
 

@@ -104,10 +104,13 @@ function check_parameters(agg, ::SciMLBase.DespecializedParameters)
     nothing
 end
 
+jump_end_time(integrator) = integrator.sol.prob.tspan[2]
+
 # setting up a new simulation
 function (p::AbstractSSAJumpAggregator)(dj, u, t, integrator) # initialize
     check_parameters(p, integrator.p)
     concretize_affects!(p, integrator)
+    p.end_time = jump_end_time(integrator)
     initialize!(p, integrator, u, integrator.p, t)
     register_next_jump_time!(integrator, p, integrator.t)
     derivative_discontinuity!(integrator, false)

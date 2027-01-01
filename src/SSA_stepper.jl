@@ -81,6 +81,8 @@ neither. DiffEqCallbacks' integrating callbacks (`IntegratingCallback`,
   - `tstops` may be a number, a tuple, or an `AbstractVector` of times (such as a range or
     view), or a callable `(p, tspan) -> times`. Only a `Vector` of the time type can be
     aliased; other supported inputs are copied into a new `Vector` at `init`.
+    A callback can extend the integration by calling `add_tstop!(integrator, t)` with a
+    finite time after the current endpoint. Resetting the jumps alone does not extend it.
   - Saved states are independent snapshots of the integrator state made with
     `recursivecopy`, as in OrdinaryDiffEq.
   - As when using jumps with ODEs and SDEs, saving controls for whether to save each time a
@@ -191,6 +193,10 @@ mutable struct SSAIntegrator{F, uType, tType, tdirType, P, S, CB, SA, OPT, TS, R
     The next jump time.
     """
     tstop::tType
+    """
+    Current integration endpoint, including extensions requested by `add_tstop!`.
+    """
+    end_time::tType
     """
     The jump aggregator callback.
     """
@@ -442,14 +448,10 @@ function SciMLBase.__solve(jump_prob::JumpProblem, alg::SSAStepper; kwargs...)
 end
 
 function DiffEqBase.solve!(integrator::SSAIntegrator)
-    while should_continue_solve(integrator) # It stops before adding a tstop over
-        # Without discrete history, solve! and step! share one specialization.
-        ssa_step!(integrator, Val(integrator.sol.discretes !== nothing))
+    # An endpoint callback may extend the integration with add_tstop!.
+    while ssa_step!(integrator, Val(integrator.sol.discretes !== nothing)) ||
+          advance_to_end_time!(integrator, false)
     end
-
-    # if the user terminated the solve we shouldn't advance in time any more, whatever retcode
-    # `terminate!` set
-    integrator.keep_stepping && advance_to_end_time!(integrator)
 
     if integrator.sol.discretes === nothing
         finalize_ssa!(integrator)
@@ -468,19 +470,17 @@ function DiffEqBase.solve!(integrator::SSAIntegrator)
     end
 end
 
-# The final step, without a jump, to the end time, where the callbacks are checked one last
-# time. `step!` may already have reached the end time before `solve!` is called.
-function advance_to_end_time!(integrator::SSAIntegrator)
-    end_time = integrator.sol.prob.tspan[2]
-    integrator.t == end_time && return nothing
-
-    # The advance to the end time is a final step without a jump, so it starts a new
-    # step for evaluating the integrator (and `tprev` always marks a step's start).
-    if integrator.t < end_time
-        store_uprev!(integrator)
-        integrator.tprev = integrator.t
-    end
+# Return true if a callback at the endpoint requested another interval.
+@noinline function advance_to_end_time!(integrator::SSAIntegrator, manual)
+    end_time = integrator.end_time
+    integrator.keep_stepping && integrator.t < end_time || return false
+    store_uprev!(integrator)
+    integrator.tprev = integrator.t
     integrator.t = end_time
+    while integrator.tstops_idx <= length(integrator.tstops) &&
+          integrator.tstops[integrator.tstops_idx] == end_time
+        integrator.tstops_idx += 1
+    end
 
     # Save the pending `saveat` times before the end time first: the state there is
     # the one from before the final callback pass, and saving them afterwards would
@@ -499,7 +499,9 @@ function advance_to_end_time!(integrator::SSAIntegrator)
         DiffEqBase.apply_discrete_callback!(integrator,
             integrator.opts.callback.discrete_callbacks...)
     end
-    nothing
+    integrator.keep_stepping && integrator.end_time > end_time && return true
+    manual && save_final_state!(integrator)
+    false
 end
 
 # Save the final state at the end time or where `terminate!` stopped the solve.
@@ -682,7 +684,7 @@ function SciMLBase.__init(jump_prob::JumpProblem,
     uprev, tmp_cache = ssa_uprev_storage(alg, u0)
 
     integrator = SSAIntegrator(prob.f, u0, prob.tspan[1], prob.tspan[1], uprev, tdir,
-        p, sol, 1, prob.tspan[1], cb, _saveat, save_everystep,
+        p, sol, 1, prob.tspan[1], prob.tspan[2], cb, _saveat, save_everystep,
         save_end, cur_saveat, opts, _tstops, 1, false, true, _alias_tstops,
         copied_tstops, _rng, tmp_cache)
     cb.initialize(cb, integrator.u, prob.tspan[1], integrator)
@@ -694,7 +696,7 @@ function SciMLBase.__init(jump_prob::JumpProblem,
     # Evaluate callable tstops now that callbacks are initialized and parameters finalized.
     if callable_tstops !== nothing
         for ts in callable_tstops(SII.parameter_values(integrator), prob.tspan)
-            add_tstop!(integrator, ts)
+            integrator.t < ts < integrator.end_time && add_tstop!(integrator, ts)
         end
     end
 
@@ -709,8 +711,9 @@ DiffEqBase.get_tstops_array(integrator::SSAIntegrator) = DiffEqBase.get_tstops(i
 # ODE integrators seem to add tf into tstops which SSAIntegrator does not do
 # so must account for it here.
 function DiffEqBase.get_tstops_max(integrator::SSAIntegrator)
+    integrator.keep_stepping || return integrator.t
     tstops = DiffEqBase.get_tstops_array(integrator)
-    tf = integrator.sol.prob.tspan[2]
+    tf = integrator.end_time
     if !isempty(tstops)
         return max(maximum(tstops), tf)
     else
@@ -718,19 +721,40 @@ function DiffEqBase.get_tstops_max(integrator::SSAIntegrator)
     end
 end
 
+jump_end_time(integrator::SSAIntegrator) = integrator.end_time
+
 function DiffEqBase.add_tstop!(integrator::SSAIntegrator, tstop)
-    if tstop > integrator.t
-        future_tstops = @view integrator.tstops[(integrator.tstops_idx):end]
-        insert_index = integrator.tstops_idx + searchsortedfirst(future_tstops, tstop) - 1
-
-        # if not aliasing and have not already copied the user tstops array
-        if !integrator.alias_tstops && !integrator.copied_tstops
-            integrator.copied_tstops = true
-            integrator.tstops = copy(integrator.tstops)
+    integrator.keep_stepping || return nothing
+    tstop = convert(typeof(integrator.t), tstop)
+    if isfinite(tstop) && tstop > integrator.end_time
+        old_end = integrator.end_time
+        # The old endpoint still has to be visited if we extend before reaching it.
+        if old_end > integrator.t && !(old_end in DiffEqBase.get_tstops(integrator))
+            insert_tstop!(integrator, old_end)
         end
-
-        Base.insert!(integrator.tstops, insert_index, tstop)
+        integrator.end_time = tstop
+        if integrator.tstop < old_end
+            integrator.cb.condition.end_time = tstop
+        else
+            # Some aggregators only select a reaction strictly inside their horizon.
+            reset_aggregated_jumps!(integrator)
+        end
     end
+    tstop > integrator.t && insert_tstop!(integrator, tstop)
+    nothing
+end
+
+function insert_tstop!(integrator::SSAIntegrator, tstop)
+    future_tstops = @view integrator.tstops[(integrator.tstops_idx):end]
+    insert_index = integrator.tstops_idx + searchsortedfirst(future_tstops, tstop) - 1
+
+    # if not aliasing and have not already copied the user tstops array
+    if !integrator.alias_tstops && !integrator.copied_tstops
+        integrator.copied_tstops = true
+        integrator.tstops = copy(integrator.tstops)
+    end
+
+    Base.insert!(integrator.tstops, insert_index, tstop)
     nothing
 end
 
@@ -753,27 +777,38 @@ end
 end
 
 @inline function DiffEqBase.step!(integrator::SSAIntegrator)
-    ssa_step!(integrator, Val(false))
+    manual_step!(integrator)
     nothing
 end
 
 function DiffEqBase.step!(integrator::SSAIntegrator, dt, stop_at_tdt = false)
     dt < zero(dt) && error("Cannot step backward.")
+    integrator.keep_stepping || return nothing
     next_t = integrator.t + dt
-    stop_at_tdt && add_tstop!(integrator, next_t)
+    if stop_at_tdt
+        # A temporary stop must not extend the problem. A callback can still move
+        # the endpoint past the requested time and make that stop necessary.
+        while next_t > integrator.end_time
+            endpoint = integrator.end_time
+            step_until!(integrator, endpoint)
+            integrator.end_time > endpoint || return nothing
+        end
+        next_t = convert(typeof(integrator.t), next_t)
+        next_t < integrator.end_time && add_tstop!(integrator, next_t)
+    end
+    step_until!(integrator, next_t)
+end
+
+function step_until!(integrator::SSAIntegrator, next_t)
     while integrator.t < next_t
-        ssa_step!(integrator, Val(false)) || break
+        manual_step!(integrator) || break
         integrator.sol.retcode in (ReturnCode.Default, ReturnCode.Success) || break
     end
     nothing
 end
 
-@noinline function finish_stepping!(integrator::SSAIntegrator)
-    if integrator.t < integrator.sol.prob.tspan[2]
-        advance_to_end_time!(integrator)
-        save_final_state!(integrator)
-    end
-    false
+@inline function manual_step!(integrator::SSAIntegrator)
+    ssa_step!(integrator, Val(false)) || advance_to_end_time!(integrator, true)
 end
 
 # Return false once there is no event left, even if the caller requested a later time.
@@ -781,14 +816,21 @@ end
     integrator.keep_stepping || return false
     t = integrator.tstop
     idx = integrator.tstops_idx
-    user_stop = idx <= length(integrator.tstops) &&
-                integrator.tstops[idx] < (t > integrator.t ? t : typemax(t))
-    if user_stop
-        t = integrator.tstops[idx]
-        integrator.tstops_idx += 1
-    elseif !isfinite(t)
-        return finish_stepping!(integrator)
+    user_stop = false
+    if idx <= length(integrator.tstops)
+        stop = integrator.tstops[idx]
+        stop >= integrator.t ||
+            throw(ArgumentError("tstops must be in chronological order"))
+        if !(integrator.t <= t <= stop)
+            t = stop
+            user_stop = true
+        end
     end
+
+    # A jump may round to the current time. Neither infinite jump times (including
+    # -Inf from a negative zero rate) nor events at the endpoint can fire.
+    integrator.t <= t < integrator.end_time || return false
+    user_stop && (integrator.tstops_idx += 1)
 
     store_uprev!(integrator)
     integrator.tprev = integrator.t
@@ -849,20 +891,6 @@ function DiffEqBase.savevalues!(integrator::SSAIntegrator, force = false)
     saved, savedexactly
 end
 
-function should_continue_solve(integrator::SSAIntegrator)
-    end_time = integrator.sol.prob.tspan[2]
-
-    # we continue the solve if there is a tstop between now and end_time
-    has_tstop = !isempty(integrator.tstops) &&
-                integrator.tstops_idx <= length(integrator.tstops) &&
-                integrator.tstops[integrator.tstops_idx] < end_time
-
-    # we continue the solve if there will be a jump between now and end_time
-    has_jump = integrator.t < integrator.tstop < end_time
-
-    integrator.keep_stepping && (has_jump || has_tstop)
-end
-
 function reset_aggregated_jumps!(integrator::SSAIntegrator, uprev = nothing; kwargs...)
     if haskey(kwargs, :update_jump_params)
         throw(ArgumentError("`update_jump_params` keyword argument has been removed. " *
@@ -875,6 +903,7 @@ end
 
 function DiffEqBase.terminate!(integrator::SSAIntegrator, retcode = ReturnCode.Terminated)
     integrator.keep_stepping = false
+    integrator.tstops_idx = length(integrator.tstops) + 1
     integrator.sol = SciMLBase.solution_new_retcode(integrator.sol, retcode)
     nothing
 end

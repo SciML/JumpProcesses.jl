@@ -75,7 +75,6 @@ end
 
 # set up a new simulation and calculate the first jump / jump time
 function initialize!(p::RSSAJumpAggregation, integrator, u, params, t::Number)
-    p.end_time = integrator.sol.prob.tspan[2]
     fill_scaled_rates!(p.maj_rates, p.ma_jumps, params)
     set_bracketing!(p, u, params, t)
     p.sum_rate_err = sum_error_bound(p.sum_rate, length(p.cur_rate_high))

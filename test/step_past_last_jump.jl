@@ -1,3 +1,4 @@
+import DiffEqBase
 using JumpProcesses, SciMLBase, StableRNGs, Test
 
 # With no jump left, `step!` used to execute one that doesn't exist, which threw or, in NRM,
@@ -95,4 +96,157 @@ end
     @test integrator.t == first_jump
     @test integrator.u == [1]
     @test integrator.sol.retcode == ReturnCode.Success
+end
+
+@testset "Endpoint callbacks cannot restart stepping" begin
+    function revive!(i)
+        i.u[1] += 1
+        reset_aggregated_jumps!(i)
+        nothing
+    end
+    for agg in (Direct(), DirectCR())
+        jump = MassActionJump([1.0], [[1 => 1]], [[1 => -1, 2 => 1]])
+        prob = JumpProblem(DiscreteProblem([0, 0], (0.0, 1.0)), agg, jump;
+            save_positions = (false, false))
+        cb = DiscreteCallback((u, t, i) -> t == 1.0, revive!;
+            save_positions = (false, false))
+        i = init(prob, SSAStepper(); callback = cb, rng = StableRNG(19),
+            save_start = false, save_end = false)
+        step!(i)
+        @test i.t == 1.0 && i.u == [1, 0]
+        @test isfinite(i.tstop) && i.tstop > i.t
+        step!(i)
+        step!(i, 1.0, true)
+        solve!(i)
+        @test i.t == 1.0 && i.u == [1, 0]
+        @test isempty(i.sol.t)
+        @test isempty(i.tstops)
+    end
+end
+
+@testset "Only interior stops precede the final advance" begin
+    jump = ConstantRateJump((u, p, t) -> p, i -> error("unexpected jump"))
+    for rate in (0.0, 1.0e-12), dt in (1.0, 2.0, Inf)
+
+        prob = JumpProblem(DiscreteProblem([0], (0.0, 1.0), rate), Direct(), jump;
+            save_positions = (false, false))
+        stops = [0.25, 0.25, 0.75]
+        seen = Float64[]
+        cb = DiscreteCallback((u, t, i) -> true, i -> push!(seen, i.t);
+            save_positions = (false, false))
+        i = init(prob, SSAStepper(); callback = cb, tstops = stops, alias = true,
+            save_start = false, save_end = true, rng = StableRNG(1))
+        @test i.tstop > 1.0
+        step!(i, dt, true)
+        @test seen == [0.25, 0.25, 0.75, 1.0]
+        @test i.sol.t == [1.0]
+        @test stops == [0.25, 0.25, 0.75]
+        @test i.t == 1.0
+    end
+end
+
+@testset "No stop insertion after termination" begin
+    prob = death_problem(Direct())
+    for code in (ReturnCode.Success, ReturnCode.Terminated)
+        stops = [0.75]
+        i = init(prob, SSAStepper(); tstops = stops, alias = true, rng = StableRNG(1))
+        terminate!(i, code)
+        step!(i, 0.25, true)
+        step!(i, 0.25, true)
+        @test i.t == 0.0
+        @test i.tstops === stops
+        @test isempty(DiffEqBase.get_tstops(i))
+        @test stops == [0.75]
+        @test i.sol.retcode == code
+    end
+end
+
+@testset "Negative zero propensity and invalid stops" begin
+    jump = ConstantRateJump((u, p, t) -> u[1] * (u[1] - 1.0),
+        i -> error("unexpected jump"))
+    for agg in (NRM(), FRM(), FRMFW())
+        prob = JumpProblem(DiscreteProblem([0.0], (0.5, 1.0)), agg, jump;
+            dependencies = JumpDependencies(; dep_graph = [[1]]))
+        i = init(prob, SSAStepper(); tstops = [0.75], rng = StableRNG(1))
+        @test i.tstop == -Inf
+        step!(i)
+        @test i.t == 0.75
+        step!(i)
+        @test i.t == 1.0
+    end
+    prob = JumpProblem(DiscreteProblem([0.0], (0.5, 1.0)), Direct(), jump)
+    for stop in (0.25, -Inf), advance! in (step!, solve!)
+
+        i = init(prob, SSAStepper(); tstops = [stop], rng = StableRNG(1))
+        @test_throws ArgumentError advance!(i)
+        @test i.t == 0.5
+    end
+end
+
+@testset "Explicit callback stops extend the integration" begin
+    function extend!(i)
+        if i.t == 1.0
+            i.u[1] += 1
+            reset_aggregated_jumps!(i)
+            add_tstop!(i, 2.0)
+        elseif i.t == 2.0
+            add_tstop!(i, 3.0)
+            i.u[1] += 1
+            reset_aggregated_jumps!(i)
+        end
+        nothing
+    end
+    for agg in (Direct(), DirectCR())
+        jump = MassActionJump([100.0], [[1 => 1]], [[1 => -1, 2 => 1]])
+        prob = JumpProblem(DiscreteProblem([0, 0], (0.0, 1.0)), agg, jump;
+            save_positions = (false, false))
+        cb = DiscreteCallback((u, t, i) -> t == 1.0 || t == 2.0, extend!;
+            save_positions = (false, false))
+        for mode in (:solve, :single, :interval)
+            i = init(prob, SSAStepper(); callback = cb, rng = StableRNG(19))
+            if mode === :solve
+                solve!(i)
+            elseif mode === :single
+                foreach(_ -> step!(i), 1:6)
+            else
+                step!(i, 4.0, true)
+            end
+            @test i.t == 3.0
+            @test i.u == [0, 2]
+            @test i.sol.t == [0.0, 3.0]
+            @test i.sol.prob.tspan == (0.0, 1.0)
+            @test isempty(DiffEqBase.get_tstops(i))
+        end
+    end
+end
+
+@testset "Extending before the endpoint retains scheduled callbacks" begin
+    jump = ConstantRateJump((u, p, t) -> 0.0, i -> error("unexpected jump"))
+    prob = JumpProblem(DiscreteProblem([0], (0.0, 1.0)), Direct(), jump)
+    seen = Float64[]
+    function extend!(i)
+        push!(seen, i.t)
+        if i.t == 0.5
+            add_tstop!(i, 2.0)
+            add_tstop!(i, 3.0)
+        end
+        nothing
+    end
+    cb = DiscreteCallback((u, t, i) -> true, extend!; save_positions = (false, false))
+    i = init(prob, SSAStepper(); callback = cb, tstops = [0.5], rng = StableRNG(1))
+    solve!(i)
+    @test seen == [0.5, 1.0, 2.0, 3.0]
+end
+
+@testset "A requested stop can become interior after an extension" begin
+    jump = ConstantRateJump((u, p, t) -> 0.0, i -> error("unexpected jump"))
+    prob = JumpProblem(DiscreteProblem([0], (0.0, 1.0)), Direct(), jump)
+    cb = DiscreteCallback((u, t, i) -> t == 1.0, i -> add_tstop!(i, 3.0);
+        save_positions = (false, false))
+    i = init(prob, SSAStepper(); callback = cb, rng = StableRNG(1))
+    step!(i, 2.0, true)
+    @test i.t == 2.0
+    @test DiffEqBase.get_tstops(i) == [3.0]
+    solve!(i)
+    @test i.t == 3.0
 end

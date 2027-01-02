@@ -163,9 +163,9 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         end
     end
 
-    @testset "custom mappers preserve mixed coefficient types" begin
+    @testset "custom mappers receive a concrete rate vector" begin
         calls = Ref(0)
-        function mapper!(dest::AbstractVector{<:Real}, maj, p)
+        function mapper!(dest::Vector{Float64}, maj, p)
             calls[] += 1
             dest[2] = 0.0
             dest[1] = 16_777_217
@@ -195,14 +195,14 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         @test eltype(sol.u[end]) === Float32
     end
 
-    @testset "bound checking uses the working state's precision" begin
+    @testset "bound checking sums rates at the chosen precision" begin
         main = ConstantRateJump((u, p, t) -> 1.0f0, i -> (i.u[1] += 1; nothing))
         extra = ConstantRateJump((u, p, t) -> 2.0f0^-25, i -> (i.u[1] += 1; nothing))
         prob = JumpProblem(DiscreteProblem([0.0], (0.0, 100.0)), Direct(), main, extra)
         @test_throws ArgumentError solve(prob, BoundedSSA(; rate_bound = 1.0f0); seed = 1)
     end
 
-    @testset "widening retains earlier rates at their original precision" begin
+    @testset "integer and floating-point rates retain precision when combined" begin
         Λ = 16_777_216.0f0
         main = ConstantRateJump((u, p, t) -> 16_777_217, i -> (i.u[1] += 1; nothing))
         extra = ConstantRateJump((u, p, t) -> 0.0, i -> (i.u[1] += 1; nothing))
@@ -221,6 +221,14 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         @test calls[] > 1
         @test only(sol.u[end]) == calls[]
         @test eltype(sol.u[end]) === Float32
+    end
+
+    @testset "a wider bound selects higher rate precision" begin
+        Λ = big"1.0"
+        rate = Λ + big"1e-30"
+        jump = ConstantRateJump((u, p, t) -> rate, i -> (i.u[1] += 1; nothing))
+        prob = JumpProblem(DiscreteProblem([0.0], (0.0, 100.0)), Direct(), jump)
+        @test_throws ArgumentError solve(prob, BoundedSSA(; rate_bound = Λ); seed = 1)
     end
 
     @testset "wide mass-action rates scale large Float32 populations" begin

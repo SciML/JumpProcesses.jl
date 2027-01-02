@@ -206,7 +206,7 @@ end
         @test iszero(estimate)
     end
 
-    @testset "widening the rate buffer preserves stochastic perturbations" begin
+    @testset "mixed-precision rates preserve stochastic perturbations" begin
         varied = ConstantRateJump((u, p, t) -> p[1], i -> (i.u[1] += 1; nothing))
         fixed = ConstantRateJump((u, p, t) -> 0.125, i -> nothing)
         T = 5.0

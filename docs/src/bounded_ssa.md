@@ -15,12 +15,11 @@ StochasticAD can propagate changes in the reaction selection to the saved states
     used for differentiation. Reuse the same bound for every solve in a derivative
     estimate. A loose bound increases the number of null events. An observed
     violation throws an `ArgumentError` at the candidate time.
-  - For candidate generation, the bound is represented in at least `Float32`
-    precision, promoted with the original bound and the initial state's floating-point
-    precision. The bound stays fixed throughout the solve. For reaction selection,
-    the solver also promotes with the working state and evaluated propensity types,
-    widening its reusable buffer when necessary. Wider rates can therefore retain
-    their precision while the saved state retains its own type.
+  - The solver chooses the rate precision at setup, starting at `Float64` and
+    promoting with the bound, time span, initial state and, for reaction selection,
+    the working state and fixed mass-action coefficients. Rates and mapper outputs
+    are converted to that type. Supply a wider bound such as `big"60.0"` when
+    callback rates require higher precision. Saved states retain their own type.
   - A [`ConstantRateJump`](@ref) must mutate only `integrator.u` by a fixed increment,
     independent of state, time, and parameters. The solver compares the increment
     inferred at two states to catch some violations of this contract. Rate functions
@@ -28,9 +27,8 @@ StochasticAD can propagate changes in the reaction selection to the saved states
     when run with stochastic triples.
   - A [`MassActionJump`](@ref) gets its update from its stoichiometry. Its coefficients
     can carry a derivative when supplied through `param_idxs` or a compatible
-    `param_mapper` that preserves stochastic triples. BoundedSSA preserves the
-    scalar types written by custom mappers, including mixed coefficient types.
-    Fixed coefficients contribute no derivative themselves.
+    `param_mapper` that preserves stochastic triples. The mapper receives a concrete
+    rate vector. Fixed coefficients contribute no derivative themselves.
   - Callbacks, continuous dynamics, and `VariableRateJump` are unsupported. The
     state retains its shape and uses a floating-point type promoted with the numeric
     parameter types. For SciMLStructures parameters, promotion uses the tunable portion.

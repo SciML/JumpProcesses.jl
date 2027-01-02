@@ -4,6 +4,6 @@ CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
 KernelAbstractions = "63c18a36-062a-441e-b654-da1e3ab1ce7c"
 
 [compat]
-Adapt = "4.6.0"
-CUDA = "6.1.0"
-KernelAbstractions = "0.9.41, 0.10"
+Adapt = "4.7.1"
+CUDA = "6.2.1"
+KernelAbstractions = "0.9.43, 0.10"

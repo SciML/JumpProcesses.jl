@@ -173,6 +173,25 @@ end
         @test abs(g) > 1.0
     end
 
+    @testset "custom mass-action mapper preserves stochastic coefficients" begin
+        function mapper!(dest::AbstractVector{<:Real}, maj, p)
+            dest[1] = p[1]
+            dest[2] = 0.125
+            return nothing
+        end
+        jump = MassActionJump(
+            [Pair{Int, Int}[], Pair{Int, Int}[]], [[1 => 1], [2 => 1]];
+            param_mapper = mapper!, scale_rates = false
+        )
+        T = 5.0
+        estimate, se = sad_partial([0.5f0], 1; N = 600) do p
+            discrete = DiscreteProblem([0.0f0, 0.0f0], (0.0, T), p)
+            prob = JumpProblem(discrete, Direct(), jump)
+            return solve(prob, BoundedSSA(; rate_bound = 1.0f0)).u[end][1]
+        end
+        @test abs(estimate - T) < 4 * se
+    end
+
     @testset "mixed-precision state updates preserve a differentiated invariant" begin
         change = 16_777_217
         rate(u, p, t) = (1 - u[1]) * p[1]

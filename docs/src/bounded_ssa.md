@@ -28,8 +28,9 @@ StochasticAD can propagate changes in the reaction selection to the saved states
     when run with stochastic triples.
   - A [`MassActionJump`](@ref) gets its update from its stoichiometry. Its coefficients
     can carry a derivative when supplied through `param_idxs` or a compatible
-    `param_mapper` that preserves stochastic triples. Fixed coefficients contribute
-    no derivative themselves.
+    `param_mapper` that preserves stochastic triples. BoundedSSA preserves the
+    scalar types written by custom mappers, including mixed coefficient types.
+    Fixed coefficients contribute no derivative themselves.
   - Callbacks, continuous dynamics, and `VariableRateJump` are unsupported. The
     state retains its shape and uses a floating-point type promoted with the numeric
     parameter types. For SciMLStructures parameters, promotion uses the tunable portion.

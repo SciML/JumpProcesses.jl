@@ -163,6 +163,26 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         end
     end
 
+    @testset "custom mappers preserve mixed coefficient types" begin
+        calls = Ref(0)
+        function mapper!(dest::AbstractVector{<:Real}, maj, p)
+            calls[] += 1
+            dest[2] = 0.0
+            dest[1] = 16_777_217
+            dest[2] += 0.0
+            return nothing
+        end
+        jump = MassActionJump(
+            [Pair{Int, Int}[], Pair{Int, Int}[]], [[1 => 1], [1 => 1]];
+            param_mapper = mapper!, scale_rates = false
+        )
+        Λ = 16_777_216.0f0
+        discrete = DiscreteProblem([0.0f0], (0.0, 100.0 / Λ))
+        jprob = JumpProblem(discrete, Direct(), jump)
+        @test_throws ArgumentError solve(jprob, BoundedSSA(; rate_bound = Λ); seed = 1)
+        @test calls[] == 1
+    end
+
     @testset "mixed-precision rates are promoted before summing" begin
         rates = (0.1f0, 0.2f0, 1.0e-9)
         jumps = map(rates) do rate

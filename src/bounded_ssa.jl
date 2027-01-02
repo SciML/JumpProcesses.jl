@@ -88,54 +88,125 @@ function _bssa_ma_rate(u, maj, scaled_rates, r)
     return val
 end
 
-_bssa_ma_rates(::Nothing, p, T) = nothing
+# The mapper interface accepts arbitrary real outputs, but each backing vector
+# stores values of one concrete type. Slots record the type group and offset.
+mutable struct BoundedSSARateStorage
+    slots::Vector{Tuple{Int, Int}}
+    groups::Tuple
+end
 
-function _bssa_ma_rates(maj, p, T)
-    using_params(maj) || return maj.scaled_rates
-    mapper = maj.param_mapper
-    R = mapper isa MassActionJumpParamMapper ?
-        mapreduce(i -> typeof(p[i]), promote_type, mapper.param_idxs; init = T) : Real
-    rates = Vector{R}(undef, get_num_majumps(maj))
-    fill_scaled_rates!(rates, maj, p)
+BoundedSSARateStorage(n) = BoundedSSARateStorage(fill((0, 0), n), ())
+
+struct BoundedSSAMappedRates{G <: Tuple}
+    slots::Vector{Tuple{Int, Int}}
+    groups::G
+end
+
+function Base.getindex(rates::Union{BoundedSSARateStorage, BoundedSSAMappedRates}, i::Int)
+    group, offset = rates.slots[i]
+    group == 0 && throw(UndefRefError())
+    return rates.groups[group][offset]
+end
+
+function Base.setindex!(rates::BoundedSSARateStorage, rate::T, i::Int) where {T}
+    old_group, old_offset = rates.slots[i]
+    group = findfirst(values -> values isa Vector{T}, rates.groups)
+    if isnothing(group)
+        rates.groups = (rates.groups..., T[])
+        group = length(rates.groups)
+    end
+    values = rates.groups[group]::Vector{T}
+    if group == old_group
+        values[old_offset] = rate
+    else
+        push!(values, rate)
+        rates.slots[i] = (group, length(values))
+    end
     return rates
 end
 
-function _bssa_promote_rates!(rates, pending, ::Type{R}) where {R}
-    promoted = eltype(rates) === R ? rates : similar(rates, R)
-    first = 1
-    for (k, rate) in pending
-        if promoted !== rates
-            copyto!(promoted, first, rates, first, k - first)
+struct BoundedSSAMapperDestination <: AbstractVector{Real}
+    storage::BoundedSSARateStorage
+end
+
+Base.IndexStyle(::Type{BoundedSSAMapperDestination}) = IndexLinear()
+Base.size(dest::BoundedSSAMapperDestination) = size(dest.storage.slots)
+Base.getindex(dest::BoundedSSAMapperDestination, i::Int) = dest.storage[i]
+function Base.setindex!(dest::BoundedSSAMapperDestination, rate::Real, i::Int)
+    dest.storage[i] = rate
+    return dest
+end
+
+_bssa_ma_rates(::Nothing, p, T) = nothing
+
+function _bssa_ma_rates(maj, p, T)
+    n = get_num_majumps(maj)
+    if !using_params(maj) && isconcretetype(eltype(maj.scaled_rates))
+        return maj.scaled_rates
+    end
+    mapper = maj.param_mapper
+    if mapper isa MassActionJumpParamMapper
+        R = mapreduce(i -> typeof(p[i]), promote_type, mapper.param_idxs; init = T)
+        if isconcretetype(R)
+            rates = Vector{R}(undef, n)
+            fill_scaled_rates!(rates, maj, p)
+            return rates
         end
-        promoted[k] = rate
-        first = k + 1
     end
-    if promoted !== rates
-        # The last slot is reserved for the null event.
-        copyto!(promoted, first, rates, first, length(rates) - first)
+    rates = BoundedSSARateStorage(n)
+    dest = BoundedSSAMapperDestination(rates)
+    fill_scaled_rates!(dest, maj, p)
+    # Homogeneous custom outputs can use the same direct indexing as fixed rates.
+    if length(rates.groups) == 1
+        return collect(eltype(only(rates.groups)), dest)
     end
-    empty!(pending)
+    return BoundedSSAMappedRates(rates.slots, rates.groups)
+end
+
+function _bssa_promote_rates!(rates, pending, ::Type{R}) where {R}
+    isconcretetype(R) ||
+        throw(ArgumentError("BoundedSSA propensities must promote to a common concrete type."))
+    promoted = eltype(rates) === R ? rates : similar(rates, R)
+    for k in eachindex(pending.slots)
+        if !iszero(first(pending.slots[k]))
+            promoted[k] = pending[k]
+        elseif promoted !== rates
+            promoted[k] = rates[k]
+        end
+    end
+    fill!(pending.slots, (0, 0))
+    foreach(empty!, pending.groups)
     return promoted
 end
 
 function _bssa_fill_rates!(rates::Vector{R}, pending, cj, maj, ma_rates, u, p, t) where {R}
     rate_type = R
+    staged = false
     nc = length(cj)
-    for k in 1:(length(rates) - 1)
+    n = length(rates) - 1
+    for k in 1:n
         rate = k <= nc ? cj[k].rate(u, p, t) : _bssa_ma_rate(u, maj, ma_rates, k - nc)
         if rate isa R
             rates[k] = rate
         else
             rate_type = promote_type(rate_type, typeof(rate))
-            if rate_type === R && rate isa Union{Float16, Float32, Float64}
+            exact_integer = rate_type === R && rate isa Integer && R <: AbstractFloat &&
+                            convert(R, rate) == rate
+            if rate_type === R &&
+               (rate isa Union{Float16, Float32, Float64} || exact_integer)
                 rates[k] = rate
             else
                 # Preserve the original value until all the rate types are known.
-                push!(pending, k => rate)
+                if isempty(pending.slots)
+                    resize!(pending.slots, n)
+                    fill!(pending.slots, (0, 0))
+                end
+                pending[k] = rate
+                staged = true
             end
         end
     end
-    return isempty(pending) ? rates : _bssa_promote_rates!(rates, pending, rate_type)
+    return staged ? _bssa_promote_rates!(rates, pending, rate_type) : rates
 end
 
 function _bssa_sample!(rates::Vector{R}, Λ, rng, tm) where {R}
@@ -207,8 +278,8 @@ function DiffEqBase.solve(
     state_type = eltype(u)
     rate_type = isconcretetype(state_type) ? promote_type(bound_type, state_type) :
                 bound_type
-    rates = Vector{rate_type}(undef, n + 1)
-    pending = Pair{Int, Real}[]
+    rates = Vector{isconcretetype(rate_type) ? rate_type : bound_type}(undef, n + 1)
+    pending = BoundedSSARateStorage(0)
     increments = eachrow(changes)
     save_idx = 1
     for tm in candidates

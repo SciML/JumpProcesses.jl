@@ -11,6 +11,8 @@ using DocStringExtensions: DocStringExtensions, FIELDS, TYPEDEF
 using DataStructures: DataStructures, MutableBinaryMinHeap, sizehint!, top_with_handle
 using EnumX: @enumx
 using PoissonRandom: PoissonRandom, pois_rand
+using Distributions: Categorical
+using SciMLStructures: SciMLStructures
 using PrecompileTools: @compile_workload, @setup_workload
 using ArrayInterface: ArrayInterface
 using FunctionWrappers: FunctionWrappers
@@ -183,6 +185,10 @@ end
 include("simple_regular_solve.jl")
 export SimpleTauLeaping, SimpleExplicitTauLeaping, SimpleImplicitTauLeaping,
        SimpleTrapezoidalLeaping, SimpleAdaptiveTauLeaping, EnsembleGPUKernel
+
+# BoundedSSA: uniformization SSA solver (differentiable when StochasticAD is loaded)
+include("bounded_ssa.jl")
+export BoundedSSA
 
 # spatial:
 include("spatial/spatial_massaction_jump.jl")

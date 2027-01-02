@@ -68,6 +68,9 @@ algorithms are optimized for pure jump problems.
     Callbacks can only evaluate an `SSAStepper` integrator at its current time,
     unless the problem is solved with `SSAStepper(; save_uprev = true)`; see
     [Saving with callbacks and evaluating the integrator](@ref ssa_integrator_evaluation).
+  - [`BoundedSSA`](@ref) uses a fixed total-propensity bound to simulate pure jump
+    problems and differentiate expectations with StochasticAD. See the
+    [differentiable simulation guide](@ref bounded_ssa) for the model requirements.
 
 ### [Supported state types](@id ssa_state_types)
 

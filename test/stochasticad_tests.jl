@@ -187,6 +187,19 @@ end
         @test iszero(estimate)
     end
 
+    @testset "widening the rate buffer preserves stochastic perturbations" begin
+        varied = ConstantRateJump((u, p, t) -> p[1], i -> (i.u[1] += 1; nothing))
+        fixed = ConstantRateJump((u, p, t) -> 0.125, i -> nothing)
+        T = 5.0
+        estimate, se = sad_partial([0.5f0], 1; N = 600) do p
+            discrete = DiscreteProblem([0.0f0], (0.0, T), p)
+            prob = JumpProblem(discrete, Direct(), varied, fixed)
+            return only(solve(prob, BoundedSSA(; rate_bound = 1.0f0)).u[end])
+        end
+        # The mean population is p[1] * T, so its derivative is T.
+        @test abs(estimate - T) < 4 * se
+    end
+
     @testset "insufficient reactants have zero rate derivative" begin
         initial = [0.5, 0.0]
         reaction = MassActionJump([[1 => 3]], [[1 => -3, 2 => 1]]; param_idxs = [1])

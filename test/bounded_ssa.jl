@@ -175,6 +175,34 @@ _SS.canonicalize(::_SS.Tunable, p::BSSATunable) = (p.tunables, BSSATunable, true
         @test eltype(sol.u[end]) === Float32
     end
 
+    @testset "bound checking uses the working state's precision" begin
+        main = ConstantRateJump((u, p, t) -> 1.0f0, i -> (i.u[1] += 1; nothing))
+        extra = ConstantRateJump((u, p, t) -> 2.0f0^-25, i -> (i.u[1] += 1; nothing))
+        prob = JumpProblem(DiscreteProblem([0.0], (0.0, 100.0)), Direct(), main, extra)
+        @test_throws ArgumentError solve(prob, BoundedSSA(; rate_bound = 1.0f0); seed = 1)
+    end
+
+    @testset "widening retains earlier rates at their original precision" begin
+        Λ = 16_777_216.0f0
+        main = ConstantRateJump((u, p, t) -> 16_777_217, i -> (i.u[1] += 1; nothing))
+        extra = ConstantRateJump((u, p, t) -> 0.0, i -> (i.u[1] += 1; nothing))
+        prob = JumpProblem(
+            DiscreteProblem([0.0f0], (0.0, 100.0 / Λ)), Direct(), main, extra
+        )
+        @test_throws ArgumentError solve(prob, BoundedSSA(; rate_bound = Λ); seed = 1)
+    end
+
+    @testset "callbacks can return wider rates after the first candidate" begin
+        calls = Ref(0)
+        narrow_then_wide(u, p, t) = (calls[] += 1; calls[] == 1 ? 1.0f0 : 1.0)
+        jump = ConstantRateJump(narrow_then_wide, i -> (i.u[1] += 1; nothing))
+        prob = JumpProblem(DiscreteProblem([0.0f0], (0.0, 100.0)), Direct(), jump)
+        sol = solve(prob, BoundedSSA(; rate_bound = 1.0f0); seed = 1)
+        @test calls[] > 1
+        @test only(sol.u[end]) == calls[]
+        @test eltype(sol.u[end]) === Float32
+    end
+
     @testset "wide mass-action rates scale large Float32 populations" begin
         reaction = MassActionJump([1.0e-40], [[1 => 2]], [[2 => 1]]; scale_rates = false)
         discrete = DiscreteProblem([1.0f20, 0.0f0], (0.0, 100.0), [0.0f0])

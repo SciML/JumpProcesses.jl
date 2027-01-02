@@ -10,23 +10,29 @@ StochasticAD can propagate changes in the reaction selection to the saved states
 
 ## Model requirements
 
-- Choose a finite positive constant `Λ` that bounds the total propensity in every
-  reachable state over the full time span and throughout the parameter neighborhood
-  used for differentiation. Reuse the same bound for every solve in a derivative
-  estimate. A loose bound increases the number of null events. An observed
-  violation throws an `ArgumentError` at the candidate time.
-- A [`ConstantRateJump`](@ref) must mutate only `integrator.u` by a fixed increment,
-  independent of state, time, and parameters. The solver compares the increment
-  inferred at two states to catch some violations of this contract. Rate functions
-  may depend on the state and parameters and must support StochasticAD arithmetic
-  when run with stochastic triples.
-- A [`MassActionJump`](@ref) gets its update from its stoichiometry. Its coefficients
-  can carry a derivative when supplied through `param_idxs` or a compatible
-  `param_mapper` that preserves stochastic triples. Fixed coefficients contribute
-  no derivative themselves.
-- Callbacks, continuous dynamics, and `VariableRateJump` are unsupported. The
-  state retains its shape and uses a floating-point type promoted with the numeric
-  parameter types. For SciMLStructures parameters, promotion uses the tunable portion.
+  - Choose a finite positive constant `Λ` that bounds the total propensity in every
+    reachable state over the full time span and throughout the parameter neighborhood
+    used for differentiation. Reuse the same bound for every solve in a derivative
+    estimate. A loose bound increases the number of null events. An observed
+    violation throws an `ArgumentError` at the candidate time.
+  - For candidate generation, the bound is represented in at least `Float32`
+    precision, promoted with the original bound and the initial state's floating-point
+    precision. The bound stays fixed throughout the solve. For reaction selection,
+    the solver also promotes with the working state and evaluated propensity types,
+    widening its reusable buffer when necessary. Wider rates can therefore retain
+    their precision while the saved state retains its own type.
+  - A [`ConstantRateJump`](@ref) must mutate only `integrator.u` by a fixed increment,
+    independent of state, time, and parameters. The solver compares the increment
+    inferred at two states to catch some violations of this contract. Rate functions
+    may depend on the state and parameters and must support StochasticAD arithmetic
+    when run with stochastic triples.
+  - A [`MassActionJump`](@ref) gets its update from its stoichiometry. Its coefficients
+    can carry a derivative when supplied through `param_idxs` or a compatible
+    `param_mapper` that preserves stochastic triples. Fixed coefficients contribute
+    no derivative themselves.
+  - Callbacks, continuous dynamics, and `VariableRateJump` are unsupported. The
+    state retains its shape and uses a floating-point type promoted with the numeric
+    parameter types. For SciMLStructures parameters, promotion uses the tunable portion.
 
 The saved path follows [`SimpleTauLeaping`](@ref) conventions for `saveat`,
 `save_start`, and `save_end`. The solution interpolates piecewise-constantly.
